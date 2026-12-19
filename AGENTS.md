@@ -85,7 +85,9 @@ For the same export over MCP, pass these arguments to `eval` in a fresh session.
 
 ```json
 {
-  "code": "units(\"mm\")\nbase = box(40, 30, 5, z0=0)\npin = cyl(2, 10, z0=5)",
+  "code": "units(\"mm\")
+base = box(40, 30, 5, z0=0)
+pin = cyl(2, 10, z0=5)",
   "strict": true,
   "scene": true,
   "out": ["assembly.glb"]
@@ -165,4 +167,16 @@ When a gameplay feature needs a model, VFX and SFX, use [`sculta-creative-studio
 - Inspect the manifest: `generated` means a non-empty GLB was made; `source_only` means only the model script exists. Fix `failed` or `timeout`.
 - Generate separate VFX and SFX layers for the visual flash/shockwave/smoke and sound body/transient/tail. Keep event IDs and timing aligned.
 - Roblox target additionally receives a `GameEvent.lua` scaffold; upload generated assets and replace placeholder IDs before using it.
-\n\n---\n\n## 9. Sculpt, Displacement & PBR Texture Pipeline\n\nFor high-poly organic assets, height-map displacement, UV diagnostics, high-to-low baking, PBR texture sets, and game-ready LODs, read [`docs/agent-sculpt-texture-pipeline.md`](docs/agent-sculpt-texture-pipeline.md), [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md), and use [`skills/sculta-sculpt-studio/SKILL.md`](skills/sculta-sculpt-studio/SKILL.md).\n\n- **Important capability gate:** `sculta-sculpt` is a proposed opt-in companion, not a shipped command or MCP tool yet. Inspect the checkout before using it; never invent APIs or claim a bake ran.\n- Keep this pipeline outside `sculta-core` and the default MCP schema. Preserve the current lightweight core and all existing studios.\n- Use bounded memory budgets, chunked geometry, tiled textures, progress/cancellation, and immutable high-poly sources. GPU/WebGPU must remain optional with a tested CPU fallback; browser jobs belong in Web Workers.\n- GLB/glTF is the primary PBR delivery target. OBJ/MTL is a compatibility format; STL is geometry-only and cannot preserve textures. Keep CAD/3MF/STEP behavior unchanged.\n- Do not raise current geometry limits until benchmark and regression evidence supports it.\n
+
+
+---
+
+## 9. Sculpt, Displacement & PBR Texture Pipeline
+
+For high-poly organic assets, height-map displacement, UV diagnostics, high-to-low baking, PBR texture sets, and game-ready LODs, read [`docs/agent-sculpt-texture-pipeline.md`](docs/agent-sculpt-texture-pipeline.md), [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md), and use [`skills/sculta-sculpt-studio/SKILL.md`](skills/sculta-sculpt-studio/SKILL.md).
+
+- **Capability gate:** `sculta-sculpt` is an opt-in library with budgeted validation, 16-bit height displacement, UV diagnostics, object-space normal previews and ORM packing. It is not a CLI or MCP tool. Tangent-space projection baking, AO/curvature generation, retopology, LODs, GLB material integration, GPU acceleration and browser workers remain unimplemented. Never claim a bake ran without an actual receipt.
+- Keep this pipeline outside `sculta-core` and the default MCP schema. Preserve the current lightweight core and all existing studios.
+- Use bounded memory budgets, chunked geometry, tiled textures, progress/cancellation, and immutable high-poly sources. GPU/WebGPU must remain optional with a tested CPU fallback; browser jobs belong in Web Workers.
+- GLB/glTF is the primary PBR delivery target. OBJ/MTL is a compatibility format; STL is geometry-only and cannot preserve textures. Keep CAD/3MF/STEP behavior unchanged.
+- Do not raise current geometry limits until benchmark and regression evidence supports it.
