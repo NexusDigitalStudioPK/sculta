@@ -248,7 +248,7 @@ fn radical_inverse(mut bits:u32)->f32{
     bits=((bits&0x3333_3333)<<2)|((bits&0xCCCC_CCCC)>>2);
     bits=((bits&0x0F0F_0F0F)<<4)|((bits&0xF0F0_F0F0)>>4);
     bits=((bits&0x00FF_00FF)<<8)|((bits&0xFF00_FF00)>>8);
-    bits as f32*2.3283064365386963e-10
+    bits as f32 * 2.328_306_4e-10
 }
 /// Generate a deterministic cosine-weighted ambient-occlusion map from high-mesh ray hits.
 /// This reference path is brute-force and requires a strict triangle-test budget.
@@ -330,9 +330,9 @@ pub fn pack_orm(w:usize,h:usize,ao:&[u8],rough:&[u8],metal:&[u8],b:SculptBudget)
  #[test]fn normal_preview_rasterizes(){let i=bake_object_normal_preview(&quad(),BakeSettings{width:16,height:16},SculptBudget::default()).unwrap();assert_eq!(i.pixels.len(),1024);assert!(i.pixels.iter().any(|v|*v>0));}
  #[test]fn tangent_projection_bakes_flat_normal(){let m=quad();let img=bake_tangent_normal_map(&m,&m,ProjectionSettings{width:8,height:8,max_ray_distance:0.1,ray_epsilon:0.0001,max_triangle_tests:10000},SculptBudget::default()).unwrap();assert!(img.pixels.chunks_exact(4).any(|p|p[3]==255&&p[2]>240));}
  #[test]fn orm_channel_order(){let i=pack_orm(1,1,&[10],&[20],&[30],SculptBudget::default()).unwrap();assert_eq!(&i.pixels[..4],&[10,20,30,255]);}
- #[test]fn ambient_occlusion_flat_plane_is_open(){let m=quad();let img=bake_ambient_occlusion(&m,&m,AoSettings{width:8,height:8,samples:4,radius:1.0,ray_epsilon:0.001,max_triangle_tests:10000},SculptBudget::default()).unwrap();assert!(img.pixels.iter().any(|v|*v==255));}
+ #[test]fn ambient_occlusion_flat_plane_is_open(){let m=quad();let img=bake_ambient_occlusion(&m,&m,AoSettings{width:8,height:8,samples:4,radius:1.0,ray_epsilon:0.001,max_triangle_tests:10000},SculptBudget::default()).unwrap();assert!(img.pixels.contains(&255));}
  #[test]fn ambient_occlusion_rejects_excessive_work(){let m=quad();let r=bake_ambient_occlusion(&m,&m,AoSettings{width:8,height:8,samples:16,radius:1.0,ray_epsilon:0.001,max_triangle_tests:1},SculptBudget::default());assert!(matches!(r,Err(SculptError::BudgetExceeded("AO ray/triangle tests"))));}
  #[test]fn projection_rejects_excessive_work(){let m=quad();let r=bake_tangent_normal_map(&m,&m,ProjectionSettings{width:32,height:32,max_ray_distance:1.0,ray_epsilon:0.001,max_triangle_tests:10},SculptBudget::default());assert!(matches!(r,Err(SculptError::BudgetExceeded("projection ray/triangle tests"))));}
  #[test]fn vertex_normals_reject_invalid_indices(){let mut m=quad();m.triangles[0][0]=99;assert!(matches!(vertex_normals(&m),Err(SculptError::InvalidIndex{..})));}
- #[test]fn budget_rejects_large_mesh(){let mut b=SculptBudget::default();b.max_vertices=3;assert!(matches!(quad().validate(b),Err(SculptError::BudgetExceeded("vertex count"))));}
+ #[test]fn budget_rejects_large_mesh(){let b=SculptBudget{max_vertices:3,..SculptBudget::default()};assert!(matches!(quad().validate(b),Err(SculptError::BudgetExceeded("vertex count"))));}
 }
