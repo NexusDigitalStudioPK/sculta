@@ -233,3 +233,8 @@ The brief supplies `geometry.code`, a list of VFX layers and a list of SFX layer
 - **Keep scenes clean:** Prefix intermediate meshes with `_` (`_cut`, `_body`) so only final parts enter `scene.parts`, or remove stale parts with `del("name")`.
 - **3D-print readiness:** Decide `render-only` vs. `print` upfront—for printable parts, start with `units("mm")`, use higher segment counts (`segs=64`) on measured bores/cylinders, and model functional mating faces/holes before aesthetic bevels.
 - **Strict verification:** Never deliver a mesh that fails `--strict` (`WT=ok NM=0`). Strict mode also rejects Booleans that required shifting the tool (`SCULTA_BOOLEAN_APPROXIMATE`). If you accepted a shift in permissive mode, undo the operation or restore a clean checkpoint before resuming strict work.
+
+
+## VFX/SFX self-review loop
+
+After generating VFX flipbooks or SFX WAVs, use the [sculta-vfx-sfx-review skill](skills/sculta-vfx-sfx-review/SKILL.md) and connect `python3 -m studios.review.mcp_server`. Follow the mandatory lint → proxy render → visual/audio inspection → evidence-based critique → narrow patch → render comparison → approved final export loop. The review server is separate from the 3D MCP server and requires FFmpeg/FFprobe.
