@@ -146,28 +146,28 @@ For requests involving detailed game-ready props, creatures, vehicles, architect
 
 ## 7. Generate VFX and SFX Assets
 
-For game visual/audio requests, read [`docs/agent-vfx-sfx-studios.md`](docs/agent-vfx-sfx-studios.md) and the matching studio README before authoring.
+For game visual/audio requests, read docs/agent-vfx-sfx-studios.md, studios/README.md, and the VFX/SFX skills before authoring.
 
-- **VFX Studio:** `python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 16 --resolution 128 --columns 4 --engine generic --output-dir output/vfx/explosion`. Produces a transparent RGBA PNG flipbook and `effect.json`; `--engine roblox` also writes an `EffectConfig.lua` scaffold.
-- **SFX Studio:** `python3 -m studios.sfx.sfx_studio generate --preset impact --sample-rate 44100 --seed 7 --output-dir output/sfx/impact`. Produces a real mono 16-bit PCM WAV and JSON metadata.
-- VFX presets: `fire`, `explosion`, `impact`, `smoke`, `energy`, `magic`, `portal`, `lightning`, `spark`. SFX presets: `laser`, `explosion`, `impact`, `whoosh`, `magic`, `powerup`, `pickup`, `footstep`, `electric`.
-- Generate variations, inspect the visuals, audition audio and integrate both in the target engine. Do not claim QA unless the files were actually inspected or listened to.
-- Keep the studios outside `sculta-core` and the MCP schema to preserve the lightweight geometry kernel. Manifests and Roblox Lua are integration scaffolds, not full native engine projects or live particle simulations.
-
-
----
+- VFX Studio: run python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 24 --resolution 128 --columns 4 --engine roblox --output-dir output/vfx/explosion. Produces a transparent straight-alpha RGBA flipbook, effect manifest, per-frame quality report, HTML preview and Roblox config scaffold when selected.
+- SFX Studio: run python3 -m studios.sfx.sfx_studio generate --preset impact_metal --sample-rate 44100 --seed 7 --engine roblox --output-dir output/sfx/impact. Produces a mono PCM WAV master, editable component stems and peak/RMS/DC/crest metadata.
+- Template Catalog: python3 -m studios.template_catalog list; copy a starter with python3 -m studios.template_catalog copy heavy-impact --output event.json.
+- VFX presets: fire, explosion, impact, smoke, energy, magic, portal, lightning, spark, shockwave, dust, muzzle_flash, water_splash, shield, heal, projectile_trail, ice_burst, poison.
+- SFX presets: laser, explosion, impact, whoosh, magic, powerup, pickup, footstep, electric, sword_slash, sword_clash, shield_block, gunshot, ricochet, dash, jump, land, teleport, portal_open, heal, damage, death, ui_click, ui_confirm, ui_error, coin, chest, water_splash, thunder, wind, ice, poison, monster_growl, footstep_grass, footstep_gravel, footstep_metal, impact_wood, impact_metal, impact_stone.
+- Target labels: generic, roblox, unity, unreal, godot, web. The studios produce engine-neutral PNG/WAV assets and profile metadata; they do not create complete native particle systems, prefabs, scenes, Roblox places or WebGPU renderers.
+- Generate multiple deterministic variations for hero effects; inspect VFX preview and quality_report; audition the SFX master and stems. Automated coverage and waveform metrics are not aesthetic or listening approval. Never claim QA unless performed.
+- Keep these studios outside sculta-core and default MCP schema to preserve the lightweight geometry kernel.
 
 ## 8. Unified Game Asset Events
 
-When a gameplay feature needs a model, VFX and SFX, use [`sculta-creative-studio`](skills/sculta-creative-studio/SKILL.md) and the shared runbook [`docs/agent-creative-studio.md`](docs/agent-creative-studio.md).
+When a gameplay feature needs a model, VFX and SFX, use skills/sculta-creative-studio/SKILL.md, skills/sculta-effects-director/SKILL.md, and docs/agent-creative-studio.md.
 
-- Supply one event brief containing `geometry.code`, VFX layers and SFX layers.
-- Run `python3 -m studios.creative_studio --brief event.json --output-dir output/event-name`.
-- The runner calls the strict Sculta CLI when it is installed, and always writes the 3D source script, effect assets, audio assets and a shared `event_manifest.json`.
-- Inspect the manifest: `generated` means a non-empty GLB was made; `source_only` means only the model script exists. Fix `failed` or `timeout`.
-- Generate separate VFX and SFX layers for the visual flash/shockwave/smoke and sound body/transient/tail. Keep event IDs and timing aligned.
-- Roblox target additionally receives a `GameEvent.lua` scaffold; upload generated assets and replace placeholder IDs before using it.
-
+- Browse templates with python3 -m studios.template_catalog list.
+- Build a template directly with python3 -m studios.creative_studio --template heavy-impact --output-dir output/heavy-impact, or build an edited JSON brief with --brief event.json.
+- Replace the template's placeholder geometry source with the actual event model.
+- The runner saves the geometry source, VFX flipbooks/manifests/reports/previews, SFX master WAVs/stems/metadata, and a shared event_manifest.json.
+- generated means a non-empty GLB was verified; source_only means only the model script exists. Fix failed or timeout.
+- The event manifest stays manual-review-required until VFX is visually inspected and audio is auditioned. Do not mark it approved only because the generator exited successfully.
+- Roblox target also receives a GameEvent.lua scaffold; upload assets and replace placeholder IDs before runtime use.
 
 ---
 
