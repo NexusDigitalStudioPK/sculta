@@ -50,11 +50,16 @@ class UniversalVfxTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_recipe(bad)
 
-    def test_engine_adapter_is_optional_scaffold(self):
+    def test_engine_adapters_are_optional_scaffolds(self):
         result = export_recipe(DEFAULT_RECIPE, "vfx/roblox", ["json"], "roblox")
         adapter = Path(self.temp.name, result["paths"]["adapter"]).read_text()
         self.assertIn("ParticleEmitter", adapter)
         self.assertIn("effect.json", adapter)
+
+        unreal = export_recipe(DEFAULT_RECIPE, "vfx/unreal", ["json"], "unreal")
+        config = json.loads(Path(self.temp.name, unreal["paths"]["adapter"]).read_text())
+        self.assertEqual(config["type"], "unreal-niagara-sprite-config")
+        self.assertIn("Niagara", config["module"])
 
     def test_inspection_reports_particle_and_frame_summary(self):
         result = inspect_recipe(DEFAULT_RECIPE)
