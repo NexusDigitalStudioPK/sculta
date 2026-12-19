@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from studios.vfx.vfx_studio import generate_flipbook
+from studios.vfx.vfx_studio import PRESETS, generate_flipbook
 
 
 class VfxStudioTests(unittest.TestCase):
@@ -13,9 +13,11 @@ class VfxStudioTests(unittest.TestCase):
             png = Path(result["png"]).read_bytes()
             manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
             self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
-            self.assertEqual((result["width"], result["height"]), (64, 64))
+            self.assertEqual((result["width"], result["height"]), (80, 80))
             self.assertEqual(manifest["flipbook"]["frames"], 4)
             self.assertEqual(manifest["flipbook"]["rows"], 2)
+            self.assertEqual(manifest["flipbook"]["paddingPixels"], 4)
+            self.assertEqual(manifest["flipbook"]["frameWidth"], 40)
             self.assertEqual(manifest["texture"]["channels"], "RGBA")
             self.assertEqual(manifest["tint"], [255, 160, 80])
             self.assertFalse(manifest["flipbook"]["loop"])
@@ -44,6 +46,62 @@ class VfxStudioTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(ValueError):
                 generate_flipbook("magic", temp, resolution=12)
+
+
+    def test_every_effect_preset_renders_with_engine_profiles(self):
+        for preset in PRESETS:
+            with self.subTest(preset=preset), tempfile.TemporaryDirectory() as temp:
+                result = generate_flipbook(preset, temp, frames=4, resolution=32, columns=2, seed=17)
+                manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+                self.assertIn(manifest["quality"]["status"], {"pass", "review"})
+                self.assertGreater(manifest["quality"]["changedFrameTransitions"], 0)
+                self.assertEqual(set(manifest["engineProfiles"]), {"generic", "roblox", "unity", "unreal", "godot", "web"})
+                self.assertTrue(Path(result["quality"]).is_file())
+                self.assertTrue(Path(result["preview"]).is_file())
+
+    def test_seed_is_deterministic(self):
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            a = Path(generate_flipbook("lightning", one, frames=6, resolution=32, columns=3, seed=42)["png"]).read_bytes()
+            b = Path(generate_flipbook("lightning", two, frames=6, resolution=32, columns=3, seed=42)["png"]).read_bytes()
+            self.assertEqual(a, b)
+
+    def test_roblox_profile_contains_flipbook_grid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = generate_flipbook("explosion", temp, frames=24, resolution=32, columns=4, engine="roblox")
+            manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+            self.assertEqual(manifest["engineProfiles"]["roblox"]["flipbook"]["sizeY"], 6)
+            self.assertEqual(manifest["engineProfiles"]["roblox"]["flipbook"]["mode"], "OneShot")
+
+    def test_atlas_padding_is_transparent(self):
+        import struct
+        import zlib
+        with tempfile.TemporaryDirectory() as temp:
+            result = generate_flipbook("explosion", temp, frames=4, resolution=32, columns=2, padding=4)
+            data = Path(result["png"]).read_bytes()
+            width, height = struct.unpack(">II", data[16:24])
+            pos = 8
+            compressed = bytearray()
+            while pos < len(data):
+                size = struct.unpack(">I", data[pos:pos+4])[0]
+                kind = data[pos+4:pos+8]
+                payload = data[pos+8:pos+8+size]
+                if kind == b"IDAT":
+                    compressed.extend(payload)
+                pos += 12 + size
+            raw = zlib.decompress(bytes(compressed))
+            stride = width * 4
+            # All gutter pixels in the first row and column must remain transparent.
+            self.assertEqual(raw[0], 0)  # PNG filter type None
+            self.assertEqual(raw[1+3], 0)
+            self.assertEqual(raw[1+(width-1)*4+3], 0)
+            self.assertEqual(raw[(height-1)*(stride+1)+1+3], 0)
+
+    def test_roblox_one_shot_sets_particle_lifetime_from_frame_count(self):
+        with tempfile.TemporaryDirectory() as temp:
+            generate_flipbook("explosion", temp, frames=24, resolution=32, columns=4, fps=24, engine="roblox")
+            config = Path(temp, "EffectConfig.lua").read_text(encoding="utf-8")
+            self.assertIn('FlipbookMode = "OneShot"', config)
+            self.assertIn("LifetimeMin = 1.0, LifetimeMax = 1.0", config)
 
 
 if __name__ == "__main__":
