@@ -38,7 +38,7 @@ flowchart LR
 
 | If you want to... | Start here |
 | --- | --- |
-| Let a coding agent install and verify Sculta for you | [Agent-driven setup runbook (`docs/agent-setup.md`)](agent-setup.md) |
+| Plan high-poly sculpting, displacement, UVs, PBR baking and game-ready export | [Sculpt & texture agent runbook](agent-sculpt-texture-pipeline.md) and [companion architecture blueprint](../contribute/sculta-sculpt.md) (planned addon) |\n| Let a coding agent install and verify Sculta for you | [Agent-driven setup runbook (`docs/agent-setup.md`)](agent-setup.md) |
 | Build and verify your first 3D part from scratch | [Tutorial: Build your first watertight part](tutorials/first-part.md) |
 | Connect Claude Code, Cursor, Codex, ChatGPT VM, or a local LLM | [How to connect AI agents (MCP, CLI, GBNF, and Sandboxes)](how-to/connect-ai-agents.md) |
 | Embed `sculta` in Node.js, Cloudflare Workers, Edge, or browsers | [How to embed sculta in JS, Edge, and Browsers](how-to/embed-wasm-js.md) |
@@ -57,7 +57,7 @@ These root files are packaged inside the `sculta` npm tarball and tuned for codi
 - [`docs/agent-setup.md`](agent-setup.md): Self-contained interactive setup runbook for coding agents (with truncation guard and per-step checks).
 - [`SKILL.md`](../SKILL.md): Drop-in agent skill with five smoke-tested `Sculta-Pipe` recipes.
 - [`AGENTS.md`](../AGENTS.md): Compact agent workflow rules and CLI/MCP invocation guide.
-- [`agent-vfx-sfx-studios.md`](agent-vfx-sfx-studios.md): Runbook for generating visual effects and sound assets.
+- [`agent-sculpt-texture-pipeline.md`](agent-sculpt-texture-pipeline.md): Capability-gated sculpt, displacement, UV, PBR bake, LOD and export workflow.\n- [`sculta-sculpt-studio`](../skills/sculta-sculpt-studio/SKILL.md): Dedicated sculpt/texture agent skill (planned companion capability; must check actual availability).\n- [`agent-vfx-sfx-studios.md`](agent-vfx-sfx-studios.md): Runbook for generating visual effects and sound assets.
 - [`studios/`](../studios/README.md): 3D, VFX and SFX tools, usage guides and tests.
 - [`sculta-3d-studio`](../skills/sculta-3d-studio/SKILL.md): Dedicated 3D geometry agent skill.
 - [`sculta-vfx-studio`](../skills/sculta-vfx-studio/SKILL.md) / [`sculta-sfx-studio`](../skills/sculta-sfx-studio/SKILL.md): Dedicated VFX and SFX agent skills.
@@ -69,7 +69,7 @@ These root files are packaged inside the `sculta` npm tarball and tuned for codi
 
 ## Contributor docs and blueprints
 
-- [`CONTRIBUTING.md`](../CONTRIBUTING.md): Hard budgets for binary size, MCP tokens, strict manifoldness, and opt-in crates.
+- [`contribute/sculta-sculpt.md`](../contribute/sculta-sculpt.md): Opt-in high-poly sculpt and PBR texture pipeline architecture proposal.\n- [`CONTRIBUTING.md`](../CONTRIBUTING.md): Hard budgets for binary size, MCP tokens, strict manifoldness, and opt-in crates.
 - [`ROADMAP.md`](../ROADMAP.md): Project roadmap and milestone status.
 - [`contribute/README.md`](../contribute/README.md): Design blueprints for planned opt-in addons (`sculta-print`, `sculta-ue`, craftsmanship, retopology feasibility).
 
