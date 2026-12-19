@@ -4,7 +4,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from studios.sfx.sfx_studio import generate_sound, synthesize
+from studios.sfx.sfx_studio import PRESETS, generate_sound, synthesize
 
 
 class SfxStudioTests(unittest.TestCase):
@@ -46,6 +46,35 @@ class SfxStudioTests(unittest.TestCase):
     def test_invalid_audio_duration_is_rejected(self):
         with self.assertRaises(ValueError):
             synthesize("explosion", 0.01)
+
+
+    def test_every_preset_produces_stems_and_signal_metrics(self):
+        for preset in PRESETS:
+            with self.subTest(preset=preset), tempfile.TemporaryDirectory() as temp:
+                result = generate_sound(preset, temp, duration=0.12, sample_rate=8000, seed=13)
+                self.assertGreaterEqual(len(result["layers"]), 2)
+                self.assertTrue(all(Path(path).is_file() for path in result["layers"]))
+                metadata = json.loads(Path(result["metadata"]).read_text(encoding="utf-8"))
+                self.assertGreater(metadata["mix"]["rms"], 0.0)
+                self.assertLessEqual(metadata["mix"]["peak"], 1.0)
+                self.assertIn("crestFactor", metadata["mix"])
+                self.assertTrue(metadata["quality"]["listeningRequired"])
+                self.assertIn("godot", metadata["engineProfiles"])
+
+    def test_engine_target_is_recorded(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = generate_sound("impact", temp, duration=0.1, sample_rate=8000, engine="roblox")
+            metadata = json.loads(Path(result["metadata"]).read_text(encoding="utf-8"))
+            self.assertEqual(metadata["engineTarget"], "roblox")
+            self.assertEqual(metadata["engineProfiles"]["roblox"]["rollOffMode"], "InverseTapered")
+
+    def test_every_preset_is_deterministic(self):
+        for preset in PRESETS:
+            with self.subTest(preset=preset):
+                a, meta_a = synthesize(preset, 0.08, sample_rate=8000, seed=99)
+                b, meta_b = synthesize(preset, 0.08, sample_rate=8000, seed=99)
+                self.assertEqual(a, b)
+                self.assertEqual(meta_a["frames"], meta_b["frames"])
 
 
 if __name__ == "__main__":
