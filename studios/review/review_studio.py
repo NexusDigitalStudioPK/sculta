@@ -53,6 +53,35 @@ def _validate(script: dict[str,Any]):
         if p.suffix.lower() not in {".png",".jpg",".jpeg",".webp"}: raise ValueError(f"Overlay must be an image: {p.name}")
         if float(item.get("start",0))<0 or float(item.get("end",end))<=float(item.get("start",0)) or float(item.get("end",end))>info["duration"]+0.05: raise ValueError("overlay requires 0 <= start < end within source duration")
         assets.append(p)
+    safe_zone=script.get("safe_zone")
+    if safe_zone is not None:
+        if not isinstance(safe_zone,list) or len(safe_zone)!=4: raise ValueError("safe_zone must be normalized [x,y,width,height]")
+        sx,sy,sw,sh=map(float,safe_zone)
+        if any(not math.isfinite(v) for v in (sx,sy,sw,sh)) or sx<0 or sy<0 or sw<=0 or sh<=0 or sx+sw>1 or sy+sh>1:
+            raise ValueError("safe_zone must fit inside normalized frame coordinates 0..1")
+    timeline=script.get("timeline",[])
+    if not isinstance(timeline,list): raise ValueError("timeline must be an array")
+    by_track={}
+    for item in timeline:
+        p=_path(str(item.get("asset","")))
+        a,b=float(item.get("start",0)),float(item.get("end",0))
+        if not (math.isfinite(a) and math.isfinite(b) and 0<=a<b<=info["duration"]+0.05):
+            raise ValueError("timeline item requires 0 <= start < end within source duration")
+        track=str(item.get("track","main"))
+        if item.get("exclusive",True): by_track.setdefault(track,[]).append((a,b))
+        bounds=item.get("bounds")
+        if bounds is not None:
+            if not isinstance(bounds,list) or len(bounds)!=4: raise ValueError("timeline bounds must be normalized [x,y,width,height]")
+            x,y,w,h=map(float,bounds)
+            if any(not math.isfinite(v) for v in (x,y,w,h)) or x<0 or y<0 or w<=0 or h<=0 or x+w>1 or y+h>1:
+                raise ValueError("timeline bounds must fit inside normalized frame coordinates 0..1")
+            if safe_zone and (x<sx or y<sy or x+w>sx+sw or y+h>sy+sh):
+                raise ValueError(f"timeline asset {p.name} extends outside the declared safe zone")
+        assets.append(p)
+    for track,intervals in by_track.items():
+        intervals.sort()
+        for previous,current in zip(intervals,intervals[1:]):
+            if current[0]<previous[1]-1e-6: raise ValueError(f"overlapping exclusive timeline items on track {track!r}")
     return source,info,start,end,assets
 
 def plan_lint(script:dict[str,Any])->dict[str,Any]:
@@ -61,7 +90,7 @@ def plan_lint(script:dict[str,Any])->dict[str,Any]:
     if not script.get("audio") and not info["audio"]: warnings.append("No audio stream or external audio layer is present.")
     if info["video"].get("width",0)<720: warnings.append("Source is below 720px wide; final export cannot add real detail.")
     return {"ok":True,"source":str(source.relative_to(ROOT)),"duration_seconds":info["duration"],
-            "range_seconds":[start,end],"assets":[str(p.relative_to(ROOT)) for p in assets],"warnings":warnings,"errors":[],"safe_workspace":True}
+            "range_seconds":[start,end],"assets":[str(p.relative_to(ROOT)) for p in assets],"timeline_items":len(script.get("timeline",[])),"safe_zone":script.get("safe_zone"),"warnings":warnings,"errors":[],"safe_workspace":True}
 
 def _render(script:dict[str,Any],output:str,fast:bool)->dict[str,Any]:
     source,info,start,end,_=_validate(script)
