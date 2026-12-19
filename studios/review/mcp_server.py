@@ -22,17 +22,11 @@ def invoke(name,args):
  if name=="frame_at": return review.frame_at(args["file"],args["at"],args.get("crop_box"))
  raise ValueError("Unknown tool: "+name)
 def send(message):
- payload=json.dumps(message,separators=(",",":")); sys.stdout.write("Content-Length: "+str(len(payload.encode("utf-8")))+"\r\n\r\n"+payload); sys.stdout.flush()
+ sys.stdout.write(json.dumps(message,separators=(",",":"))+"\\n"); sys.stdout.flush()
 def main():
- while True:
-  line=sys.stdin.buffer.readline()
-  if not line: break
-  headers={}
-  while line not in (b"\r\n",b"\n",b""):
-   key,_,value=line.decode("ascii").partition(":"); headers[key.lower()]=value.strip(); line=sys.stdin.buffer.readline()
-  length=int(headers.get("content-length","0"))
-  if not length: continue
-  req=json.loads(sys.stdin.buffer.read(length)); method=req.get("method"); params=req.get("params",{}); ident=req.get("id")
+ for line in sys.stdin:
+  if not line.strip(): continue
+  req=json.loads(line); method=req.get("method"); params=req.get("params",{}); ident=req.get("id")
   if method=="notifications/initialized": continue
   if method=="initialize": result={"protocolVersion":"2024-11-05","capabilities":{"tools":{}},"serverInfo":{"name":"sculta-vfx-sfx-review","version":"0.1.0"}}
   elif method=="ping": result={}
