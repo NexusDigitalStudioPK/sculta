@@ -103,7 +103,10 @@ units("mm")
 body = box(180, 90, 42)
   | bevel(outer_rim, 2.0, segs=3)
 panel = box(150, 2, 24, at=(0, -46, 0))
-fasteners = [cyl(2.5, 4, at=(x, y, 22)) for x in [-70, 70] for y in [-30, 30]]
+fastener_a = cyl(2.5, 4, at=(-70, -30, 22))
+fastener_b = cyl(2.5, 4, at=(-70, 30, 22))
+fastener_c = cyl(2.5, 4, at=(70, -30, 22))
+fastener_d = cyl(2.5, 4, at=(70, 30, 22))
 ```
 
 Treat these as starting patterns, not guaranteed production assets. Run the script through the installed Sculta version and fix syntax/geometry errors based on actual tool output.
