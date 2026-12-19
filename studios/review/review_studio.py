@@ -51,7 +51,7 @@ def _validate(script: dict[str,Any]):
     for item in overlays:
         p=_path(str(item.get("path","")))
         if p.suffix.lower() not in {".png",".jpg",".jpeg",".webp"}: raise ValueError(f"Overlay must be an image: {p.name}")
-        if float(item.get("start",0))<0 or float(item.get("end",end))<=float(item.get("start",0)): raise ValueError("overlay requires end > start >= 0")
+        if float(item.get("start",0))<0 or float(item.get("end",end))<=float(item.get("start",0)) or float(item.get("end",end))>info["duration"]+0.05: raise ValueError("overlay requires 0 <= start < end within source duration")
         assets.append(p)
     return source,info,start,end,assets
 
@@ -78,6 +78,8 @@ def _render(script:dict[str,Any],output:str,fast:bool)->dict[str,Any]:
         vlabel=out
     if audio:
         labels=[]
+        if info["audio"]:
+            filters.append("[0:a]volume=1.0000[asrc]"); labels.append("[asrc]")
         for i,item in enumerate(audio):
             label=f"a{i}"; filters.append(f"[{i+1}:a]volume={float(item.get('volume',1)):.4f}[{label}]"); labels.append(f"[{label}]")
         filters.append("".join(labels)+f"amix=inputs={len(labels)}:duration=longest:normalize=0[aout]")
@@ -118,7 +120,7 @@ def inspect_sheet(file:str,fps:float=1.0,columns:int=4)->dict[str,Any]:
     source=_path(file)
     if not 0.1<=fps<=8 or not 1<=columns<=6: raise ValueError("fps must be 0.1..8 and columns 1..6")
     target=STATE_DIR/"inspection"/f"{source.stem}-contact.png"; target.parent.mkdir(parents=True,exist_ok=True)
-    vf=f"fps={fps},scale=320:-2:flags=lanczos,drawtext=fontcolor=white:fontsize=13:box=1:boxcolor=black@0.65:text='%{pts\\:hms}':x=8:y=8,tile={columns}x999"
+    vf=f"fps={fps},select='lt(n,16)',scale=320:-2:flags=lanczos,drawtext=fontcolor=white:fontsize=13:box=1:boxcolor=black@0.65:text='%{pts\\:hms}':x=8:y=8,tile={columns}x4"
     _run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(source),"-vf",vf,"-frames:v","1",str(target)])
     return {"path":str(target.relative_to(ROOT)),"fps":fps,"columns":columns,"image":_image(target)}
 
