@@ -165,7 +165,7 @@ To connect installed entry points, add this to your MCP client configuration:
       }
     }
 
-- VFX server: python -m studios.vfx.mcp_server. Recipe schema sculta.vfx/1; exports RGBA flipbook PNG, effect.json, four-frame preview_4view.png, and optional Roblox/Godot/Unity/Three.js adapter scaffolds.
+- VFX server: python -m studios.vfx.mcp_server. Recipe schema sculta.vfx/1; exports RGBA flipbook PNG, effect.json, four-frame preview_4view.png, and optional Roblox/Godot/Unity/Unreal Niagara/Three.js adapter scaffolds.
 - SFX server: python -m studios.sfx.mcp_server. Recipe schema sculta.sfx/1; exports a 16-bit PCM WAV master and sound.json, with optional OGG through FFmpeg.
 - Both servers use explicit project_id/checkpoint_id handles and confine files to SCULTA_STUDIOS_OUTPUT (default ./sculta-output). The zipapp requires Python 3.10+; it is a portable archive, not native machine code.
 - See docs/agent-universal-vfx-sfx-mcp.md and skills/sculta-universal-vfx-mcp/SKILL.md / skills/sculta-universal-sfx-mcp/SKILL.md. Existing one-shot preset CLIs remain supported.
