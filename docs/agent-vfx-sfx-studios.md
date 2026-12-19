@@ -48,6 +48,6 @@ Keep these studios outside the Rust geometry kernel. VFX generates textures/mani
 
 ## Closed-loop self-review (recommended)
 
-Use the [Sculta VFX/SFX Review Loop](../studios/review/README.md) after generating VFX and SFX assets. It adds a local stdio MCP server with declarative plan linting, proxy renders, timestamped contact sheets, frame crops, audio telemetry, before/after difference sheets, immutable revisions and a five-revision guard. This is a separate review process; the existing generators and Rust geometry MCP remain unchanged.
+Use the [Sculta VFX/SFX Review Loop](../studios/review/README.md) after generating VFX and SFX assets. It adds a local stdio MCP server with declarative plan linting (including exclusive-track overlap and safe-zone checks), proxy renders, timestamped contact sheets, frame crops, audio telemetry, before/after difference sheets, immutable revisions and a five-revision guard. This is a separate review process; the existing generators and Rust geometry MCP remain unchanged.
 
 Recommended cycle: `plan_lint` → `render_draft` → `inspect_sheet` + `inspect_audio` → targeted patch → `render_draft` → `compare_renders` → `render_final` after approval. Never claim visual/audio QA unless the returned inspection artifacts or telemetry were actually examined.
