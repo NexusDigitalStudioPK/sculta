@@ -28,6 +28,10 @@ pub struct SculptMesh {
     pub uvs: Vec<[f32;2]>,
 }
 impl SculptMesh {
+    fn storage_bytes(&self) -> Result<usize, SculptError> {
+        self.positions.len().checked_mul(20).and_then(|v| self.triangles.len().checked_mul(12).and_then(|t| v.checked_add(t)))
+            .ok_or(SculptError::BudgetExceeded("mesh byte size overflow"))
+    }
     pub fn validate(&self,b:SculptBudget)->Result<(),SculptError>{
         if self.positions.is_empty()||self.triangles.is_empty(){return Err(SculptError::EmptyMesh);}
         if self.positions.len()>b.max_vertices{return Err(SculptError::BudgetExceeded("vertex count"));}
@@ -36,8 +40,7 @@ impl SculptMesh {
         if self.positions.iter().flatten().any(|v|!v.is_finite()){return Err(SculptError::NonFiniteInput("positions"));}
         if self.uvs.iter().flatten().any(|v|!v.is_finite()){return Err(SculptError::NonFiniteInput("UVs"));}
         for (ti,t) in self.triangles.iter().enumerate(){for &ix in t{if ix as usize>=self.positions.len(){return Err(SculptError::InvalidIndex{triangle:ti,index:ix});}}}
-        let bytes=self.positions.len().checked_mul(20).and_then(|v|self.triangles.len().checked_mul(12).and_then(|t|v.checked_add(t)))
-            .ok_or(SculptError::BudgetExceeded("mesh byte size overflow"))?;
+        let bytes=self.storage_bytes()?;
         if bytes>b.max_resident_bytes{return Err(SculptError::BudgetExceeded("mesh resident bytes"));}
         Ok(())
     }
@@ -66,6 +69,9 @@ pub fn vertex_normals(m:&SculptMesh)->Result<Vec<[f32;3]>,SculptError>{
 /// Displace an independent mesh copy along area-weighted vertex normals using a 16-bit height image.
 pub fn displace_height(src:&SculptMesh,map:HeightMapView<'_>,scale:f32,midlevel:f32,b:SculptBudget)->Result<SculptMesh,SculptError>{
     src.validate(b)?;
+    let peak=src.storage_bytes()?.checked_mul(2).and_then(|v|src.positions.len().checked_mul(12).and_then(|n|v.checked_add(n)))
+        .ok_or(SculptError::BudgetExceeded("displacement memory estimate overflow"))?;
+    if peak>b.max_resident_bytes{return Err(SculptError::BudgetExceeded("displacement peak resident bytes"));}
     if map.width<2||map.height<2||map.width.checked_mul(map.height)!=Some(map.samples.len()){return Err(SculptError::InvalidHeightMap);}
     if !scale.is_finite()||!midlevel.is_finite(){return Err(SculptError::NonFiniteInput("displacement settings"));}
     if map.width.checked_mul(map.height).ok_or(SculptError::BudgetExceeded("height map overflow"))?>b.max_texture_pixels{return Err(SculptError::BudgetExceeded("height map pixels"));}
@@ -79,6 +85,7 @@ pub fn displace_height(src:&SculptMesh,map:HeightMapView<'_>,scale:f32,midlevel:
 pub struct UvDiagnostics{pub triangles_checked:usize,pub degenerate_uv_triangles:usize,pub out_of_bounds_vertices:usize}
 pub fn inspect_uvs(m:&SculptMesh)->Result<UvDiagnostics,SculptError>{
     if m.uvs.len()!=m.positions.len(){return Err(SculptError::InvalidUvCount);}
+    if m.uvs.iter().flatten().any(|v|!v.is_finite()){return Err(SculptError::NonFiniteInput("UVs"));}
     for (ti,t) in m.triangles.iter().enumerate(){for &ix in t{if ix as usize>=m.positions.len(){return Err(SculptError::InvalidIndex{triangle:ti,index:ix});}}}
     let out=m.uvs.iter().filter(|p|p[0]<0.||p[0]>1.||p[1]<0.||p[1]>1.).count();let mut deg=0;
     for t in &m.triangles{let a=m.uvs[t[0] as usize];let b=m.uvs[t[1] as usize];let c=m.uvs[t[2] as usize];
@@ -102,6 +109,10 @@ impl RgbaImage{
 /// not a tangent-space high-to-low projection bake; uncovered texels remain transparent.
 pub fn bake_object_normal_preview(m:&SculptMesh,s:BakeSettings,b:SculptBudget)->Result<RgbaImage,SculptError>{
     m.validate(b)?;
+    let pixels=s.width.checked_mul(s.height).ok_or(SculptError::BudgetExceeded("normal preview pixel overflow"))?;
+    let peak=m.storage_bytes()?.checked_add(m.positions.len().checked_mul(12).ok_or(SculptError::BudgetExceeded("normal buffer overflow"))?)
+        .and_then(|v|pixels.checked_mul(4).and_then(|n|v.checked_add(n))).ok_or(SculptError::BudgetExceeded("normal preview memory estimate overflow"))?;
+    if peak>b.max_resident_bytes{return Err(SculptError::BudgetExceeded("normal preview peak resident bytes"));}
     if s.width<2||s.height<2{return Err(SculptError::InvalidDimensions);}let mut img=RgbaImage::alloc(s.width,s.height,b)?;let ns=vertex_normals(m)?;let w=s.width as f32;let h=s.height as f32;
     for t in &m.triangles{let ids=[t[0] as usize,t[1] as usize,t[2] as usize];let uv=[m.uvs[ids[0]],m.uvs[ids[1]],m.uvs[ids[2]]];
         let area=(uv[1][0]-uv[0][0])*(uv[2][1]-uv[0][1])-(uv[1][1]-uv[0][1])*(uv[2][0]-uv[0][0]);if area.abs()<1e-12{continue;}
