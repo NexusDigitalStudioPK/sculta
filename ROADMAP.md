@@ -12,6 +12,8 @@ A quick look at what works today, what's up next, and where to jump in. See [`CO
 
 ## Up Next
 
+| **Sculpt & PBR Textures (`sculta-sculpt`)** | Opt-in high-poly companion: bounded/chunked sculpt and displacement, UV diagnostics, high-to-low normal/AO/curvature/base-color/roughness/metallic baking, ORM packing, GLB PBR round-trip, LODs, optional GPU/browser workers | [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md) | **Proposed — not shipped** |
+
 | Track | Focus | Notes / Blueprint | Milestone |
 |---|---|---|---|
 | **Core & Craftsmanship** | Curved-tool fuzzing, bevel clamping, `--critique` lint, `assert` spatial contracts, `def` macros, cutaway/wire previews | [`contribute/craftsmanship.md`](contribute/craftsmanship.md) | [Milestone #1](https://github.com/wrong-nebula/sculta/milestone/1) |
