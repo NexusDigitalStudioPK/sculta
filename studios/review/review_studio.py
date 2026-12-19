@@ -148,8 +148,10 @@ def _image(path:Path)->dict[str,str]:
 def inspect_sheet(file:str,fps:float=1.0,columns:int=4)->dict[str,Any]:
     source=_path(file)
     if not 0.1<=fps<=8 or not 1<=columns<=6: raise ValueError("fps must be 0.1..8 and columns 1..6")
+    duration=_probe(source)["duration"]
+    sample_fps=min(fps,16/max(duration,0.1))
     target=STATE_DIR/"inspection"/f"{source.stem}-contact.png"; target.parent.mkdir(parents=True,exist_ok=True)
-    vf=f"fps={fps},select='lt(n,16)',scale=320:-2:flags=lanczos,drawtext=fontcolor=white:fontsize=13:box=1:boxcolor=black@0.65:text='%{pts\\:hms}':x=8:y=8,tile={columns}x4"
+    vf=f"fps={sample_fps},scale=320:-2:flags=lanczos,drawtext=fontcolor=white:fontsize=13:box=1:boxcolor=black@0.65:text='%{pts\\:hms}':x=8:y=8,tile={columns}x4"
     _run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(source),"-vf",vf,"-frames:v","1",str(target)])
     return {"path":str(target.relative_to(ROOT)),"fps":sample_fps,"columns":columns,"image":_image(target)}
 
