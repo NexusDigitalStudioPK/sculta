@@ -45,11 +45,14 @@ class UniversalSfxTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_recipe(bad)
 
-    def test_sample_budget_is_enforced(self):
-        bad = json.loads(json.dumps(DEFAULT_RECIPE))
-        bad["duration"], bad["sampleRate"] = 10, 48000
+    def test_sample_count_boundary_is_accepted_and_duration_is_bounded(self):
+        max_recipe = json.loads(json.dumps(DEFAULT_RECIPE))
+        max_recipe["duration"], max_recipe["sampleRate"] = 10, 48000
+        normalized = validate_recipe(max_recipe)
+        self.assertEqual(round(normalized["duration"] * normalized["sampleRate"]), 480000)
+        max_recipe["duration"] = 10.01
         with self.assertRaises(ValueError):
-            validate_recipe(bad)
+            validate_recipe(max_recipe)
 
     def test_pitch_is_limited_by_sample_rate_nyquist(self):
         bad = json.loads(json.dumps(DEFAULT_RECIPE))
