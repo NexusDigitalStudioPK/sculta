@@ -91,11 +91,11 @@ def _render(script:dict[str,Any],output:str,fast:bool)->dict[str,Any]:
     cmd.append(str(target)); _run(cmd)
     return {"path":str(target.relative_to(ROOT)),"fast":fast,**_probe(target)}
 
-def record_revision(file:str,label:str="draft")->dict[str,Any]:
+def record_revision(file:str,label:str="draft",project_id:str|None=None)->dict[str,Any]:
     source=_path(file); STATE_DIR.mkdir(parents=True,exist_ok=True)
     state_path=STATE_DIR/"revisions.json"
     state=json.loads(state_path.read_text()) if state_path.exists() else {"revisions":[]}
-    project=source.stem; existing=[x for x in state["revisions"] if x["project"]==project]
+    project=project_id or source.stem; existing=[x for x in state["revisions"] if x["project"]==project]
     if len(existing)>=MAX_ITERATIONS: raise RuntimeError(f"Review loop stopped: maximum {MAX_ITERATIONS} revisions reached for {project}")
     number=len(existing)+1; folder=STATE_DIR/"revisions"/project; folder.mkdir(parents=True,exist_ok=True)
     dest=folder/f"v{number}-{source.name}"
@@ -106,10 +106,10 @@ def record_revision(file:str,label:str="draft")->dict[str,Any]:
     return item
 
 def render_draft(script:dict[str,Any],output:str="output/review/draft.mp4")->dict[str,Any]:
-    result=_render(script,output,True); result["revision"]=record_revision(result["path"],"draft"); return result
+    result=_render(script,output,True); result["revision"]=record_revision(result["path"],"draft",Path(str(script.get("input_video",""))).stem); return result
 
 def render_final(script:dict[str,Any],output:str="output/review/final.mp4")->dict[str,Any]:
-    plan_lint(script); result=_render(script,output,False); result["revision"]=record_revision(result["path"],"final"); return result
+    plan_lint(script); result=_render(script,output,False); result["revision"]=record_revision(result["path"],"final",Path(str(script.get("input_video",""))).stem); return result
 
 def _image(path:Path)->dict[str,str]:
     return {"mimeType":"image/png","data":base64.b64encode(path.read_bytes()).decode("ascii")}
@@ -118,7 +118,7 @@ def inspect_sheet(file:str,fps:float=1.0,columns:int=4)->dict[str,Any]:
     source=_path(file)
     if not 0.1<=fps<=8 or not 1<=columns<=6: raise ValueError("fps must be 0.1..8 and columns 1..6")
     target=STATE_DIR/"inspection"/f"{source.stem}-contact.png"; target.parent.mkdir(parents=True,exist_ok=True)
-    vf=f"fps={fps},scale=320:-2:flags=lanczos,drawtext=fontcolor=white:fontsize=13:box=1:boxcolor=black@0.65:text='%{{pts\\:hms}}':x=8:y=8,tile={columns}x999"
+    vf=f"fps={fps},scale=320:-2:flags=lanczos,drawtext=fontcolor=white:fontsize=13:box=1:boxcolor=black@0.65:text='%{pts\\:hms}':x=8:y=8,tile={columns}x999"
     _run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(source),"-vf",vf,"-frames:v","1",str(target)])
     return {"path":str(target.relative_to(ROOT)),"fps":fps,"columns":columns,"image":_image(target)}
 
