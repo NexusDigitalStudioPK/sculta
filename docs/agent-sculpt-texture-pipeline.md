@@ -14,7 +14,7 @@ The opt-in crate `sculta-sculpt` is registered as a workspace member but remains
 
 ## Not implemented yet
 
-The crate does not yet provide dynamic topology, quad retopology, cage-based projection, curvature generation, texture padding/dilation, image file decoding/encoding, LOD simplification, GLB material wiring, GPU acceleration, browser workers or a CLI/MCP tool. ORM packing combines existing channel buffers; it does not generate the channels.
+The crate does not yet provide dynamic topology, quad retopology, cage-based projection, curvature generation, texture padding/dilation, image file decoding/encoding, LOD simplification, GLB material wiring, GPU acceleration, browser workers or a CLI/MCP tool. The normal and AO projection paths are brute-force CPU reference implementations and need BVH acceleration before large production use. ORM packing combines existing channel buffers; it does not generate the channels.
 
 ## Next implementation gates
 
