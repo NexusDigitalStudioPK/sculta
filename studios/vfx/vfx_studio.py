@@ -1,282 +1,263 @@
 #!/usr/bin/env python3
-"""Generate deterministic transparent VFX flipbooks and engine-neutral manifests.
-
-Standard-library only. The PNG is an RGBA sprite sheet; effect.json describes how
-an agent can play it in a target engine. This is an offline asset generator,
-not a real-time particle simulator.
-"""
+"""Effect-specific, deterministic procedural flipbook generator for Sculta."""
 from __future__ import annotations
-
-import argparse
-import json
-import math
-import random
-import struct
-import zlib
+import argparse, json, math, random, struct, zlib
 from pathlib import Path
 from typing import Iterable
 
-PRESETS = {
-    "fire": {"colors": [(105, 12, 2), (235, 52, 5), (255, 154, 22), (255, 238, 150)], "blend": "additive", "description": "Rising flame plume with animated tongues and embers."},
-    "explosion": {"colors": [(95, 12, 3), (220, 48, 7), (255, 145, 35), (255, 239, 175)], "blend": "additive", "description": "Expanding hot shock ring, bright core and radial fragments."},
-    "impact": {"colors": [(70, 22, 4), (210, 82, 12), (255, 198, 75), (255, 250, 205)], "blend": "additive", "description": "Fast expanding impact ring with short-lived sparks."},
-    "smoke": {"colors": [(45, 48, 56), (105, 112, 122), (170, 175, 182), (220, 222, 225)], "blend": "alpha", "description": "Soft rolling smoke puffs that lift and disperse."},
-    "energy": {"colors": [(8, 38, 100), (13, 117, 225), (68, 220, 255), (222, 250, 255)], "blend": "additive", "description": "Pulsing cyan energy ring with a bright inner core."},
-    "magic": {"colors": [(55, 15, 120), (145, 45, 220), (235, 115, 255), (255, 225, 255)], "blend": "additive", "description": "Arcane spiral, motes and pulsing violet glow."},
-    "portal": {"colors": [(4, 44, 70), (0, 150, 168), (60, 240, 220), (220, 255, 250)], "blend": "additive", "description": "Swirling luminous portal ring."},
-    "lightning": {"colors": [(30, 55, 145), (80, 145, 255), (190, 225, 255), (255, 255, 255)], "blend": "additive", "description": "Jagged radial electrical arcs and a bright flash."},
-    "spark": {"colors": [(115, 30, 5), (245, 105, 15), (255, 210, 85), (255, 255, 225)], "blend": "additive", "description": "Short energetic starburst and drifting sparks."},
+PALETTES = {
+ "fire":[(67,6,1),(177,26,3),(255,91,8),(255,180,42),(255,247,196)],
+ "explosion":[(35,12,7),(133,31,6),(236,76,10),(255,164,45),(255,245,197)],
+ "impact":[(56,22,7),(178,75,12),(255,175,46),(255,242,180)],
+ "smoke":[(23,27,35),(59,67,77),(111,119,130),(173,177,183),(215,216,218)],
+ "energy":[(4,18,77),(10,71,176),(25,172,251),(119,238,255),(241,255,255)],
+ "magic":[(32,8,78),(97,23,163),(177,58,236),(239,145,255),(255,238,255)],
+ "portal":[(1,27,49),(0,104,137),(0,204,195),(94,255,230),(229,255,253)],
+ "lightning":[(11,26,88),(38,91,221),(121,189,255),(219,242,255),(255,255,255)],
+ "spark":[(78,18,4),(198,57,8),(255,143,25),(255,221,108),(255,255,229)],
+ "shockwave":[(55,45,28),(180,151,92),(247,220,158),(255,255,231)],
+ "dust":[(46,38,29),(103,84,62),(167,145,114),(219,202,172)],
+ "muzzle_flash":[(86,19,3),(221,67,5),(255,167,31),(255,247,205)],
+ "water_splash":[(4,39,80),(10,101,166),(64,180,228),(178,239,255),(247,255,255)],
+ "shield":[(7,37,88),(24,107,194),(76,207,255),(203,250,255)],
+ "heal":[(7,65,43),(17,145,91),(103,238,153),(230,255,210)],
+ "projectile_trail":[(7,24,92),(20,96,207),(67,189,255),(211,249,255)],
+ "ice_burst":[(24,64,111),(80,157,217),(172,226,255),(246,255,255)],
+ "poison":[(15,48,21),(43,125,35),(117,202,49),(218,255,139)],
 }
+DESC = {
+ "fire":"Layered flame tongues, hot core and rising embers.",
+ "explosion":"Hot flash, expanding pressure ring, rolling smoke and ballistic debris.",
+ "impact":"Sharp contact flash, compressed shock ring and directional sparks.",
+ "smoke":"Soft overlapping smoke volumes with billowing turbulence.",
+ "energy":"Pulsing concentric energy bands, filaments and orbiting motes.",
+ "magic":"Twisting arcane ribbons, orbiting motes and a luminous core.",
+ "portal":"Laye
+…[1 chars truncated — re-run with head/grep/tail for full output]…
+.3*r)+1)
+ y0=max(0,int(min(ay,by)-2.3*r));y1=min(w-1,int(max(ay,by)+2.3*r)+1)
+ vx,vy=bx-ax,by-ay;l2=vx*vx+vy*vy
+ for y in range(y0,y1+1):
+  for x in range(x0,x1+1):
+   q=clamp(((x+.5-ax)*vx+(y+.5-ay)*vy)/l2) if l2>1e-9 else 0
+   d=math.hypot(x+.5-(ax+q*vx),y+.5-(ay+q*vy))
+   blend(px,w,x,y,col,strength*math.exp(-2*(d/r)**2),add)
 
+def polyline(px,w,pts,width,col,strength,add=True):
+ for a,b in zip(pts,pts[1:]):line(px,w,a,b,width,col,strength,add)
+def png_chunk(kind,data):return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+def encode_rgba_png(w,h,pixels):
+ if w<=0 or h<=0 or len(pixels)!=w*h*4:raise ValueError("invalid RGBA dimensions")
+ raw=b"".join(b"\0"+bytes(pixels[y*w*4:(y+1)*w*4]) for y in range(h))
+ return b"\x89PNG\r\n\x1a\n"+png_chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,6,0,0,0))+png_chunk(b"IDAT",zlib.compress(raw,6))+png_chunk(b"IEND",b"")
 
-def _clamp(value: float, lo: float = 0.0, hi: float = 1.0) -> float:
-    return max(lo, min(hi, value))
+def particles(seed,n=48):
+ r=random.Random(seed)
+ return [(r.uniform(0,math.tau),r.uniform(.12,.9),r.uniform(.008,.028),r.uniform(-.2,.2),r.random(),r.uniform(.4,1)) for _ in range(n)]
 
+def render_frame(name,w,t,seed,tc,spec):
+ px=bytearray(w*w*4);colors=[_tint_color(c,tc) for c in PALETTES[name]]
+ c0,c1,c2,c3=colors[0],colors[len(colors)//3],colors[2*len(colors)//3],colors[-1]
+ add=PRESETS[name]["blend"]=="additive";e=ease(t)
+ if name=="fire":
+  disc(px,w,.5,.77,.19,.16,c1,.55,True)
+  for i in range(7):
+   ph=i*1.71+seed*.013;base=.34+i*.053
+   h=.35+.16*(.5+.5*math.sin(ph));top=.79-h*(.65+.35*math.sin(t*5+ph));cx=base+.028*math.sin(t*6+ph)
+   disc(px,w,cx,(top+.81)/2,.045,max(.07,(.81-top)*.6),c1,.44,True)
+   disc(px,w,cx,(top+.75)/2,.025,max(.05,(.75-top)*.55),c2,.72,True)
+   disc(px,w,cx,(top+.71)/2,.012,max(.04,(.71-top)*.5),c3,.82,True)
+  for a,s,z,d,ph,life in spec[:18]:
+   age=clamp((t+ph*.8)/life)
+   if age<1:disc(px,w,.5+math.sin(a)*(.08+age*.18)+d*age*.4,.73-age*(.28+s*.22),z*(1-age*.5),z*1.7,c3,(1-age)*.9,True)
+ elif name in {"explosion","impact","shockwave","muzzle_flash"}:
+  strength=1-t
+  if name in {"explosion","impact","shockwave"}:
+   rad=.035+(.62 if name=="explosion" else .55)*e;thick=max(.009,.047*(1-t)+.008)
+   ring(px,w,.5,.51,rad,rad*.78,thick,c2 if t<.38 else c1,strength*.98,True,.025,t*5)
+   ring(px,w,.5,.51,rad*.96,rad*.75,thick*.34,c3,strength*.88,True)
+  if name in {"explosion","impact","muzzle_flash"}:
+   flash=1-ease(t/.28 if name!="muzzle_flash" else t/.24)
+   disc(px,w,.5,.48,.17*(1+.5*t),.15*(1+.3*t),c1,flash*.52,True,2)
+   disc(px,w,.5,.48,.075*(1+.3*t),.09*(1+.2*t),c3,flash*.95,True,2.4)
+  if name=="explosion":
+   for i in range(9):
+    a=i*math.tau/9+.13*math.sin(seed+i);age=clamp(t*1.25+(i%3)*.08);r=.13+age*.33
+    disc(px,w,.5+math.cos(a)*r,.5+math.sin(a)*r*.78,.11*(.4+age),.075*(.4+age),c0,(1-age)*.31,False)
+  for a,s,z,d,ph,life in spec:
+   age=clamp((t+ph*.3)/life)
+   if age>=1:continue
+   travel=(.08+s*.45)*age;x,y=.5+math.cos(a)*travel,.51+math.sin(a)*travel*.78
+   col=c3 if ph<.42 else c2
+   line(px,w,(x,y),(x-math.cos(a)*z*2.4,y-math.sin(a)*z*2.4),z*(1-age*.7),col,(1-age)*.95)
+   disc(px,w,x,y,z*.9,z*.9,c3,(1-age)*.9,True)
+  if name=="muzzle_flash":
+   for i in range(7):
+    a=-math.pi/2+(i-3)*.2+.08*math.sin(seed+i);ln=(.22+.1*(i%3))*(1-t)
+    line(px,w,(.5,.66),(.5+math.cos(a)*ln,.66+math.sin(a)*ln),.045*(1-t)+.004,c2,.86*(1-t))
+ elif name in {"smoke","dust","poison"}:
+  for i,(a,s,z,d,ph,life) in enumerate(spec[:12]):
+   age=clamp((t+ph*.32)/life)
+   if age>=1:continue
+   if name=="dust":rad=.07+age*.31;x=.5+math.cos(a)*rad;y=.76+math.sin(a)*rad*.42+.03*math.sin(t*5+ph);alpha=(1-age)*.31
+   elif name=="poison":x=.5+math.cos(a+t*2.8)*(.07+age*.11);y=.68-age*.47+d*.06;alpha=(1-age)*.34
+   else:x=.5+math.cos(a+t*.7)*(.04+age*.17)+d*age*.08;y=.72-age*(.33+s*.19);alpha=(1-age)*.28
+   rx=z*(.8+age*1.5);ry=rx*(1.05+.35*math.sin(ph*9));col=c1 if i%3 else c2
+   disc(px,w,x,y,rx*1.9,ry*1.8,col,alpha*.6,False,1.5);disc(px,w,x-z*.16,y-z*.1,rx,ry,c2,alpha,False,2)
+   disc(px,w,x+z*.2,y+z*.15,rx*.55,ry*.62,c3,alpha*.25,False,2.4)
+ elif name in {"energy","shield"}:
+  pulse=.5+.5*math.sin(t*math.tau)
+  if name=="energy":
+   for i,rad in enumerate((.22,.29,.38)):ring(px,w,.5,.5,rad,rad*.92,.012 if i else .024,c2 if i else c3,.65+.2*pulse,True,.045,t*math.tau*(i+1))
+   for i in range(8):
+    a=i*math.tau/8+t*2;line(px,w,(.5+math.cos(a)*.19,.5+math.sin(a)*.19),(.5+math.cos(a+.42)*.42,.5+math.sin(a+.42)*.42),.003,c3,.42)
+   disc(px,w,.5,.5,.1,.1,c1,.45+.3*pulse,True)
+  else:
+   ring(px,w,.5,.5,.38,.38,.018,c2,.78,True,.02,t*math.tau);ring(px,w,.5,.5,.32,.32,.007,c3,.6,True,.01,-t*math.tau*1.4)
+   for i in range(3):
+    rad=.16+i*.085+.025*math.sin(t*math.tau+i);ring(px,w,.5,.5,rad,rad,.008,c3,.32,True)
+   disc(px,w,.5,.5,.32,.32,c0,.08,False,1)
+ elif name in {"magic","portal","heal"}:
+  direction=-1 if name=="portal" else 1;base=.29 if name!="heal" else .22
+  for strand in range(4 if name!="heal" else 3):
+   pts=[]
+   for j in range(42):
+    u=j/41;a=direction*(t*math.tau*1.3+u*math.tau*1.45+strand*math.tau/4)
+    r=base+.065*math.sin(u*math.tau*2+strand+t*math.tau)+(.035*u if name=="magic" else 0)
+    pts.append((.5+math.cos(a)*r,.5+math.sin(a)*r*(.92 if name!="heal" else 1.25)))
+   polyline(px,w,pts,.006 if strand else .011,c3 if strand==0 else c2,.78 if strand==0 else .42)
+  ring(px,w,.5,.5,base,base,.012,c2,.55,True,.035,t*math.tau)
+  for a,s,z,d,ph,life in spec[:22]:
+   ang=a+direction*t*math.tau*(.45+s);r=base*(.72+.62*ph);x=.5+math.cos(ang)*r;y=.5+math.sin(ang)*r
+   disc(px,w,x,y,z*.9,z*.9,c3,(.35+.65*(.5+.5*math.sin(t*math.tau*2+ph*19)))*.95,True)
+  if name=="portal":disc(px,w,.5,.5,.19,.19,c0,.28,False,1);ring(px,w,.5,.5,.43,.43,.014,c1,.45,True,.02,-t*math.tau)
+  if name=="heal":disc(px,w,.5,.5,.08,.12,c2,.35,True)
+ elif name=="lightning":
+  rng=random.Random(seed+int(t*10000));start=(.48+.04*math.sin(t*4),.06);end=(.52+.08*math.sin(t*5.3),.93);pts=[start]
+  for i in range(1,15):
+   y=start[1]+(end[1]-start[1])*i/15;x=.5+.19*math.sin(i*2.6+t*4+seed*.1)*math.exp(-i/23)+rng.uniform(-.05,.05);pts.append((x,y))
+  pts.append(end);polyline(px,w,pts,.024,c1,.48);polyline(px,w,pts,.007,c3,1)
+  for branch in range(5):
+   anchor=pts[2+branch*2];sgn=-1 if branch%2 else 1;p=[anchor]
+   for j in range(1,5):p.append((anchor[0]+sgn*j*.045+rng.uniform(-.025,.025),anchor[1]+j*.055))
+   polyline(px,w,p,.011,c2,.7*(1-t));polyline(px,w,p,.003,c3,.95*(1-t))
+  disc(px,w,.5,.5,.22,.3,c2,(1-ease(t/.2))*.2,True)
+ elif name=="spark":
+  for a,s,z,d,ph,life in spec:
+   age=clamp((t+ph*.12)/life)
+   if age>=1:continue
+   travel=age*(.12+s*.42);x=.5+math.cos(a)*travel+d*age*.1;y=.5+math.sin(a)*travel*.82+.35*age*age
+   tail=(x-math.cos(a)*z*(3+s*3),y-math.sin(a)*z*(3+s*3)*.82)
+   line(px,w,(x,y),tail,z*(1-age*.55),c2,(1-age)*.92);disc(px,w,x,y,z*.8,z*.8,c3,(1-age)*.95)
+ elif name=="water_splash":
+  op=.12+.3*ease(t);base=.72-.1*math.sin(t*math.pi);pts=[]
+  for i in range(41):
+   u=i/40;x=.5+(u-.5)*op*2;y=base-.16*math.sin(u*math.pi)*(1-.45*t)+.025*math.sin(u*math.pi*7+t*6);pts.append((x,y))
+  polyline(px,w,pts,.01,c2,.85*(1-t*.45));polyline(px,w,pts,.003,c3,.92*(1-t*.45))
+  for a,s,z,d,ph,life in spec:
+   age=clamp((t+ph*.25)/life)
+   if age<1:
+    x=.5+math.cos(a)*(.08+age*s*.25);y=.66-math.sin(abs(a))*age*.24+age*age*.3
+    line(px,w,(x,y),(x-z*.35,y-z*1.8),z*.55,c3,(1-age)*.86);disc(px,w,x,y,z*.5,z*.8,c3,(1-age)*.9)
+ elif name=="ice_burst":
+  rad=.07+.42*ease(t);ring(px,w,.5,.5,rad,rad*.9,.012,c2,(1-t)*.8)
+  for i in range(12):
+   a=i*math.tau/12+.07*math.sin(seed+i);ln=(.12+.18*(i%3)/2)*(1-.45*t)
+   p0=(.5+math.cos(a)*.08,.5+math.sin(a)*.08);p1=(.5+math.cos(a)*(.08+ln),.5+math.sin(a)*(.08+ln));p2=(p1[0]+math.cos(a+.45)*.045,p1[1]+math.sin(a+.45)*.045)
+   line(px,w,p0,p1,.008,c2,(1-t)*.8);line(px,w,p1,p2,.003,c3,(1-t)*.95)
+  disc(px,w,.5,.5,.1*(1-t),.1*(1-t),c3,(1-t)*.7)
+ elif name=="projectile_trail":
+  x=.1+.78*t;y=.5+.035*math.sin(t*math.tau*2)
+  for i in range(9):
+   u=i/8;xx=x-u*.5;yy=y-.02*math.sin(u*5+t*4);r=.045*(1-u)+.004
+   disc(px,w,xx,yy,r*1.8,r*.75,c1,(1-u)*.22,True);disc(px,w,xx,yy,r*.6,r*.3,c3,(1-u)*.55,True)
+  disc(px,w,x,y,.035,.035,c3,.95,True)
+ return px
 
-def _smooth(value: float) -> float:
-    value = _clamp(value)
-    return value * value * (3.0 - 2.0 * value)
+def frame_quality(sheet,width,res,index,cols,padding=4):
+ tile=res+2*padding;x0=index%cols*tile+padding;y0=index//cols*tile+padding;count=0;alpha_sum=0;sig=[]
+ for sy in range(0,res,max(1,res//16)):
+  for sx in range(0,res,max(1,res//16)):sig.append(sheet[((y0+sy)*width+x0+sx)*4+3])
+ for y in range(res):
+  base=((y0+y)*width+x0)*4
+  for x in range(res):
+   a=sheet[base+x*4+3]
+   if a:count+=1;alpha_sum+=a
+ return {"nonTransparentPixels":count,"coverage":round(count/(res*res),5),"meanAlpha":round(alpha_sum/max(count,1)/255,5),"signature":sig}
 
+def profiles(preset,frames,cols,rows,fps,padding=4):
+ loop=PRESETS[preset]["loop"];blend="Additive" if PRESETS[preset]["blend"]=="additive" else "Alpha";em=PRESETS[preset]["emitter"]
+ return {
+ "generic":{"renderer":"engine-neutral flipbook texture","frameGrid":[cols,rows],"fps":fps,"loop":loop,"blend":PRESETS[preset]["blend"],"framePaddingPixels":padding,"emitter":em},
+ "roblox":{"service":"ParticleEmitter","flipbook":{"layout":"Custom" if cols not in (2,4,8) or rows not in (2,4,8) else f"Grid{cols}x{rows}","sizeX":cols,"sizeY":rows,"mode":"Loop" if loop else "OneShot","fps":min(fps,30),"framerateApplies":loop,"oneShotParticleLifetimeSeconds":None if loop else round(frames/min(fps,30),5),"blendFrames":True,"framePaddingPixels":padding},"blend":blend,"emitter":em},
+ "unity":{"component":"ParticleSystem","textureSheetAnimation":{"enabled":True,"mode":"WholeSheet","tilesX":cols,"tilesY":rows,"timeMode":"FPS","fps":fps,"frameOverTime":[0,1],"framePaddingPixels":padding},"blend":blend,"emitter":em},
+ "unreal":{"system":"Niagara","renderer":"Sprite Renderer","flipbookSubImageSize":[cols,rows],"playback":"Loop" if loop else "Once","fps":fps,"framePaddingPixels":padding,"materialBlend":blend,"emitter":em},
+ "godot":{"node":"GPUParticles2D","texture":"RGBA flipbook","animation":{"columns":cols,"rows":rows,"fps":fps,"loop":loop,"framePaddingPixels":padding},"blend":"additive" if blend=="Additive" else "mix","emitter":em},
+ "web":{"renderer":"Canvas2D/WebGL","texture":"RGBA flipbook","frameGrid":[cols,rows],"fps":fps,"loop":loop,"framePaddingPixels":padding,"blend":"lighter" if blend=="Additive" else "source-over","emitter":em}}
 
-def _palette(value: float, colors: list[tuple[int, int, int]]) -> tuple[int, int, int]:
-    value = _clamp(value)
-    scaled = value * (len(colors) - 1)
-    index = min(int(scaled), len(colors) - 2)
-    amount = scaled - index
-    a, b = colors[index], colors[index + 1]
-    return tuple(round(a[c] + (b[c] - a[c]) * amount) for c in range(3))
+def preview_html(png,frames,cols,rows,res,fps,loop,padding=4):
+ return f'''<!doctype html><meta charset="utf-8"><title>Sculta VFX preview</title><style>body{{background:#10151f;color:#edf3ff;font:14px system-ui;text-align:center}}canvas{{width:min(84vw,640px);background:conic-gradient(#283141 25%,#161d29 0 50%,#283141 0 75%,#161d29 0) 0 0/24px 24px;border:1px solid #53627a;border-radius:10px}}input{{width:min(84vw,640px)}}</style><h2>Sculta VFX preview</h2><canvas id="c" width="{cols*(res+2*padding)}" height="{rows*(res+2*padding)}"></canvas><p><button id="p">Pause</button> <input id="s" type="range" min="0" max="{frames-1}" value="0"></p><p>{frames} frames · {cols}×{rows} · {fps:g} FPS · {'loop' if loop else 'one-shot'}</p><script>const im=new Image();im.src={json.dumps(png)};const c=document.querySelector('#c'),x=c.getContext('2d'),s=document.querySelector('#s'),b=document.querySelector('#p');let f=0,last=0,run=true;function draw(){{x.clearRect(0,0,c.width,c.height);x.drawImage(im,f%{cols}*{res+2*padding}+{padding},Math.floor(f/{cols})*{res+2*padding}+{padding},{res},{res},0,0,c.width,c.height);s.value=f}}s.oninput=()=>{{f=+s.value;draw()}};b.onclick=()=>{{run=!run;b.textContent=run?'Pause':'Play'}};function tick(t){{if(run&&t-last>1000/{fps}){{f++;if(f>={frames})f={'f%'+str(frames) if loop else str(frames-1)};last=t;draw()}}requestAnimationFrame(tick)}}im.onload=()=>{{draw();requestAnimationFrame(tick)}}</script>'''
 
+def generate_flipbook(preset,output_dir,frames=24,resolution=128,columns=4,seed=7,fps=24.0,engine="generic",tint=(255,255,255),padding=4):
+ if preset not in PRESETS:raise ValueError(f"unknown VFX preset {preset!r}; choose from {', '.join(sorted(PRESETS))}")
+ if not 2<=frames<=64:raise ValueError("frames must be in 2..=64")
+ if not 32<=resolution<=512:raise ValueError("resolution must be in 32..=512")
+ if not 1<=columns<=frames:raise ValueError("columns must be in 1..=frames")
+ if not math.isfinite(fps) or not 0<fps<=120:raise ValueError("fps must be finite, > 0 and <= 120")
+ if engine not in ENGINES:raise ValueError(f"engine must be one of: {', '.join(ENGINES)}")
+ if len(tint)!=3 or any(not isinstance(c,int) or not 0<=c<=255 for c in tint):raise ValueError("tint must contain three integers in 0..255")
+ if not isinstance(padding,int) or not 0<=padding<=32:raise ValueError("padding must be an integer in 0..32 pixels")
+ rows=math.ceil(frames/columns);tile_size=resolution+2*padding;width=columns*tile_size;height=rows*tile_size
+ if width*height>32_000_000:raise ValueError("sprite sheet exceeds 32-megapixel safety budget")
+ out=Path(output_dir);out.mkdir(parents=True,exist_ok=True);sheet=bytearray(width*height*4);spec=particles(seed)
+ reports=[]
+ for idx in range(frames):
+  t=idx/frames if PRESETS[preset]["loop"] else idx/max(frames-1,1)
+  fr=render_frame(preset,resolution,t,seed,tint,spec);cx=idx%columns*tile_size+padding;cy=idx//columns*tile_size+padding
+  for y in range(resolution):
+   s=y*resolution*4;d=((cy+y)*width+cx)*4;sheet[d:d+resolution*4]=fr[s:s+resolution*4]
+  reports.append(frame_quality(sheet,width,resolution,idx,columns,padding))
+ path=out/f"{preset}_flipbook.png";path.write_bytes(encode_rgba_png(width,height,sheet))
+ coverage=[r["coverage"] for r in reports];changed=sum(reports[i]["signature"]!=reports[i-1]["signature"] for i in range(1,len(reports)))
+ warnings=[]
+ if not any(coverage):warnings.append("all frames transparent")
+ if changed==0:warnings.append("sampled frames are identical")
+ interior=coverage[1:-1] if len(coverage)>2 else coverage
+ if min(interior,default=0)<.001:warnings.append("one or more interior frames are extremely sparse")
+ if max(coverage,default=0)>.82:warnings.append("effect fills most of the tile; inspect clipping")
+ em=PRESETS[preset]["emitter"];loop=PRESETS[preset]["loop"]
+ manifest={"schemaVersion":2,"name":f"sculta_{preset}","studio":"sculta-vfx","preset":preset,"description":DESC[preset],"engineTarget":engine,"asset":path.name,
+ "texture":{"format":"PNG","colorSpace":"sRGB","channels":"RGBA","alpha":"straight","premultiplied":False},
+ "flipbook":{"frames":frames,"columns":columns,"rows":rows,"frameWidth":tile_size,"frameHeight":tile_size,"contentWidth":resolution,"contentHeight":resolution,"paddingPixels":padding,"fps":fps,"durationSeconds":round(frames/fps,5),"loop":loop,"playback":"Loop" if loop else "OneShot"},
+ "rendering":{"blendMode":PRESETS[preset]["blend"],"softParticlesRecommended":preset in {"fire","smoke","dust","poison"},"renderer":"effect-specific layered CPU texture renderer"},
+ "emitterDefaults":em,"engineProfiles":profiles(preset,frames,columns,rows,fps,padding),
+ "quality":{"status":"pass" if not warnings else "review","coverage":{"min":min(coverage,default=0),"max":max(coverage,default=0),"mean":round(sum(coverage)/len(coverage),5)},"changedFrameTransitions":changed,"warnings":warnings},
+ "seed":seed,"tint":list(tint),"notes":["Flipbook and integration data only; this is not a native GPU particle project.","Match the engine material blend mode to the manifest, then tune scale and lighting in the actual level."]}
+ mp=out/"effect.json";mp.write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+ qa=out/"quality_report.json";qa.write_text(json.dumps({"preset":preset,"frameReports":[{k:v for k,v in r.items() if k!="signature"} for r in reports],"summary":manifest["quality"]},indent=2)+"\n",encoding="utf-8")
+ pv=out/"preview.html";pv.write_text(preview_html(path.name,frames,columns,rows,resolution,fps,loop,padding),encoding="utf-8")
+ if engine=="roblox":
+  profile=manifest["engineProfiles"]["roblox"];layout=profile["flipbook"]["layout"]
+  if loop:
+   lifetime_min,lifetime_max=em["lifetimeSeconds"]
+  else:
+   lifetime_min=lifetime_max=frames/min(fps,30)
+  lua=("return {\n"+f' Name = "sculta_{preset}", Texture = "rbxassetid://REPLACE_WITH_UPLOADED_ASSET_ID",\n'+
+   f' FlipbookLayout = "{layout}", FlipbookMode = "{"Loop" if loop else "OneShot"}",\n'+f' FlipbookSizeX = {columns}, FlipbookSizeY = {rows}, FlipbookFramerate = {min(fps,30):g}, FlipbookBlendFrames = true,\n'+
+   f' Rate = {em["rate"]}, BurstCount = {em["burstCount"]}, LifetimeMin = {lifetime_min}, LifetimeMax = {lifetime_max},\n'+
+   f' SpeedMin = {em["speed"][0]}, SpeedMax = {em["speed"][1]}, BlendMode = "{PRESETS[preset]["blend"]}",\n}}\n')
+  (out/"EffectConfig.lua").write_text(lua,encoding="utf-8")
+ return {"png":str(path),"manifest":str(mp),"quality":str(qa),"preview":str(pv),"width":width,"height":height,"frames":frames,"engine":engine,"qualityStatus":manifest["quality"]["status"]}
 
-def _field(preset: str, x: float, y: float, t: float) -> float:
-    dx, dy = x - 0.5, y - 0.5
-    radius = math.hypot(dx, dy)
-    angle = math.atan2(dy, dx)
-
-    if preset == "fire":
-        center = 0.5 + 0.055 * math.sin(t * math.tau * 1.4 + y * 8.0)
-        width = 0.075 + 0.23 * _clamp(y + 0.08)
-        tongues = 0.72 + 0.28 * math.sin(angle * 5.0 + t * 7.0 + y * 13.0)
-        body = max(0.0, 1.0 - abs(x - center) / width) ** 1.35
-        vertical = _smooth((0.99 - y) / 0.18) * _smooth((y + 0.12) / 0.18)
-        return _clamp(body * vertical * tongues)
-
-    if preset in ("explosion", "impact", "spark"):
-        expansion = 0.04 + (0.64 if preset == "explosion" else 0.56) * t
-        width = (0.028 if preset != "impact" else 0.018) + 0.055 * (1.0 - t)
-        ring = math.exp(-((radius - expansion) / width) ** 2) * (1.0 - 0.58 * t)
-        core = math.exp(-radius / (0.11 + 0.22 * t)) * (1.0 - t) ** 2
-        rays = max(0.0, math.cos(angle * (12 if preset == "spark" else 9) + t * 5.0)) ** 18
-        rays *= math.exp(-radius * 2.4) * (1.0 - 0.35 * t)
-        return _clamp(max(ring, core * 0.85, rays * 0.9))
-
-    if preset == "smoke":
-        intensity = 0.0
-        for index in range(5):
-            phase = index * 1.71
-            cx = 0.5 + 0.105 * math.sin(phase + t * 2.4)
-            cy = 0.56 - 0.045 * index - 0.12 * t
-            sx = 0.15 + 0.025 * math.sin(phase + t * 3.0)
-            sy = 0.14 + 0.015 * index
-            blob = math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2) * 1.4)
-            intensity = max(intensity, blob * (0.78 - 0.06 * index))
-        return _clamp(intensity * (1.0 - 0.3 * t))
-
-    if preset == "energy":
-        target = 0.27 + 0.045 * math.sin(angle * 5.0 + t * math.tau)
-        ring = math.exp(-((radius - target) / 0.035) ** 2)
-        halo = 0.36 * math.exp(-((radius - target) / 0.10) ** 2)
-        core = 0.48 * math.exp(-radius / 0.18) * (0.6 + 0.4 * math.sin(t * math.tau) ** 2)
-        return _clamp(max(ring, halo, core))
-
-    if preset in ("magic", "portal"):
-        target = 0.30 + 0.055 * math.sin(angle * 3.0 - t * math.tau)
-        ring = math.exp(-((radius - target) / (0.022 if preset == "portal" else 0.034)) ** 2)
-        swirl = max(0.0, math.cos(angle * 7.0 - radius * 35.0 + t * math.tau * 2.0)) ** 5
-        swirl *= math.exp(-abs(radius - 0.29) * 8.0)
-        center = math.exp(-radius / 0.16) * (0.25 + 0.2 * math.sin(t * math.tau) ** 2)
-        return _clamp(max(ring, swirl * 0.75, center))
-
-    if preset == "lightning":
-        branches = max(0.0, math.cos(angle * 8.0 + 0.55 * math.sin(angle * 3.0 + t * 8.0))) ** 28
-        branches *= math.exp(-radius * 1.1) * (0.55 + 0.45 * math.sin(t * math.tau * 2.0) ** 2)
-        flash = math.exp(-radius / 0.18) * max(0.0, 1.0 - t * 1.7)
-        return _clamp(max(branches, flash * 0.75))
-
-    return 0.0
-
-
-def _blend_particle(frame: bytearray, resolution: int, cx: float, cy: float,
-                    radius: float, strength: float, color: tuple[int, int, int]) -> None:
-    if strength <= 0.0 or radius <= 0.0:
-        return
-    x0 = max(0, int((cx - radius) * resolution))
-    x1 = min(resolution - 1, int((cx + radius) * resolution) + 1)
-    y0 = max(0, int((cy - radius) * resolution))
-    y1 = min(resolution - 1, int((cy + radius) * resolution) + 1)
-    if x0 > x1 or y0 > y1:
-        return
-    inv = 1.0 / max(radius * resolution, 1.0)
-    for py in range(y0, y1 + 1):
-        for px in range(x0, x1 + 1):
-            dist = math.hypot((px + 0.5) / resolution - cx, (py + 0.5) / resolution - cy)
-            alpha = _clamp(strength * max(0.0, 1.0 - dist * inv) ** 2)
-            if alpha <= 0.001:
-                continue
-            offset = (py * resolution + px) * 4
-            old_alpha = frame[offset + 3] / 255.0
-            new_alpha = alpha + old_alpha * (1.0 - alpha)
-            if new_alpha <= 0.0:
-                continue
-            for channel in range(3):
-                old = frame[offset + channel] / 255.0
-                src = color[channel] / 255.0
-                mixed = (src * alpha + old * old_alpha * (1.0 - alpha)) / new_alpha
-                frame[offset + channel] = round(_clamp(mixed) * 255)
-            frame[offset + 3] = round(new_alpha * 255)
-
-
-def _png_chunk(kind: bytes, payload: bytes) -> bytes:
-    return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
-
-
-def encode_rgba_png(width: int, height: int, pixels: bytes | bytearray) -> bytes:
-    if width <= 0 or height <= 0 or len(pixels) != width * height * 4:
-        raise ValueError("invalid RGBA image dimensions or buffer length")
-    stride = width * 4
-    raw = b"".join(b"\x00" + bytes(pixels[row * stride:(row + 1) * stride]) for row in range(height))
-    header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", header) + _png_chunk(b"IDAT", zlib.compress(raw, 9)) + _png_chunk(b"IEND", b"")
-
-
-def generate_flipbook(preset: str, output_dir: str | Path, frames: int = 16,
-                      resolution: int = 128, columns: int = 4, seed: int = 7,
-                      fps: float = 24.0, engine: str = "generic",
-                      tint: tuple[int, int, int] = (255, 255, 255)) -> dict:
-    if preset not in PRESETS:
-        raise ValueError(f"unknown VFX preset {preset!r}; choose from {', '.join(sorted(PRESETS))}")
-    if not 2 <= frames <= 64:
-        raise ValueError("frames must be in 2..=64")
-    if not 32 <= resolution <= 512:
-        raise ValueError("resolution must be in 32..=512")
-    if not 1 <= columns <= frames:
-        raise ValueError("columns must be in 1..=frames")
-    if not math.isfinite(fps) or fps <= 0 or fps > 120:
-        raise ValueError("fps must be finite, > 0 and <= 120")
-    if engine not in {"generic", "roblox", "unity", "unreal"}:
-        raise ValueError("engine must be generic, roblox, unity or unreal")
-    if len(tint) != 3 or any(not isinstance(channel, int) or channel < 0 or channel > 255 for channel in tint):
-        raise ValueError("tint must contain exactly three integer channels in 0..255")
-    rows = math.ceil(frames / columns)
-    width, height = columns * resolution, rows * resolution
-    if width * height > 32_000_000:
-        raise ValueError("sprite sheet exceeds the 32-megapixel safety budget")
-    out_dir = Path(output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    rng = random.Random(seed)
-    particle_color = tuple(round(channel * tint[index] / 255) for index, channel in enumerate(PRESETS[preset]["colors"][-1]))
-    particles = [(rng.uniform(0.14, 0.86), rng.uniform(0.18, 0.82),
-                  rng.uniform(-0.18, 0.18), rng.uniform(-0.32, 0.18),
-                  rng.uniform(0.018, 0.045), rng.uniform(0.45, 1.0)) for _ in range(24)]
-    sheet = bytearray(width * height * 4)
-
-    for frame_index in range(frames):
-        t = frame_index / max(frames - 1, 1)
-        frame = bytearray(resolution * resolution * 4)
-        for py in range(resolution):
-            y = (py + 0.5) / resolution
-            for px in range(resolution):
-                intensity = _field(preset, (px + 0.5) / resolution, y, t)
-                if intensity <= 0.004:
-                    continue
-                alpha = _clamp(intensity * (0.76 if preset == "smoke" else 0.94))
-                base_color = _palette(intensity, PRESETS[preset]["colors"])
-                color = tuple(round(channel * tint[index] / 255) for index, channel in enumerate(base_color))
-                offset = (py * resolution + px) * 4
-                frame[offset:offset + 4] = bytes((*color, round(alpha * 255)))
-
-        if preset in {"explosion", "impact", "spark", "magic", "portal", "lightning", "fire"}:
-            for px, py, vx, vy, size, life in particles:
-                age = (t + (px * 0.37 + py * 0.19)) % 1.0
-                fade = _clamp((life - age) / max(life, 0.01)) * (0.65 if preset == "fire" else 0.92)
-                if preset in {"magic", "portal"}:
-                    angle = math.atan2(py - 0.5, px - 0.5) + t * math.tau
-                    orbit = 0.24 + 0.035 * math.sin(t * math.tau * 2 + px * 11)
-                    cx, cy = 0.5 + math.cos(angle) * orbit, 0.5 + math.sin(angle) * orbit
-                else:
-                    cx, cy = px + vx * t * 1.6, py + vy * t * 1.6
-                _blend_particle(frame, resolution, cx, cy, size, fade, particle_color)
-
-        cell_x, cell_y = (frame_index % columns) * resolution, (frame_index // columns) * resolution
-        for row in range(resolution):
-            src = row * resolution * 4
-            dst = ((cell_y + row) * width + cell_x) * 4
-            sheet[dst:dst + resolution * 4] = frame[src:src + resolution * 4]
-
-    png_path = out_dir / f"{preset}_flipbook.png"
-    png_path.write_bytes(encode_rgba_png(width, height, sheet))
-    # Only presets whose procedural field is phase-periodic are marked loopable.
-    loop = preset in {"energy", "magic", "portal"}
-    manifest = {
-        "schemaVersion": 1, "name": f"sculta_{preset}", "studio": "sculta-vfx",
-        "preset": preset, "description": PRESETS[preset]["description"], "engineTarget": engine,
-        "asset": png_path.name,
-        "texture": {"format": "PNG", "colorSpace": "sRGB", "channels": "RGBA", "alpha": "straight"},
-        "flipbook": {"frames": frames, "columns": columns, "rows": rows, "frameWidth": resolution,
-                     "frameHeight": resolution, "fps": fps, "loop": loop},
-        "rendering": {"blendMode": PRESETS[preset]["blend"], "orientToCamera": True,
-                      "softParticlesRecommended": preset in {"smoke", "fire"}},
-        "emitterDefaults": {"lifetimeSeconds": [0.45, 1.1], "speed": [1.0, 4.0],
-                            "size": [0.35, 1.0], "rate": 18 if preset in {"fire", "smoke"} else 0,
-                            "burstCount": 18 if preset not in {"fire", "smoke"} else 0},
-        "seed": seed, "tint": list(tint),
-        "notes": ["Procedural flipbook starter; tune scale, lifetime, lighting and spawn rate in the target engine.",
-                  "The generator creates texture and manifest data, not a native engine project or live simulation."],
-    }
-    json_path = out_dir / "effect.json"
-    json_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    if engine == "roblox":
-        lua = (
-            "-- Generated by Sculta VFX Studio. Upload the PNG and replace the asset id.\n"
-            "return {\n"
-            f'    Name = "{manifest["name"]}",\n'
-            '    Texture = "rbxassetid://REPLACE_WITH_UPLOADED_ASSET_ID",\n'
-            f'    Frames = {frames}, Columns = {columns}, Rows = {rows}, FPS = {fps:g},\n'
-            f'    Loop = {str(loop).lower()}, BlendMode = "{manifest["rendering"]["blendMode"]}",\n'
-            f'    LifetimeMin = {manifest["emitterDefaults"]["lifetimeSeconds"][0]},\n'
-            f'    LifetimeMax = {manifest["emitterDefaults"]["lifetimeSeconds"][1]},\n'
-            f'    SpeedMin = {manifest["emitterDefaults"]["speed"][0]},\n'
-            f'    SpeedMax = {manifest["emitterDefaults"]["speed"][1]},\n'
-            f'    BurstCount = {manifest["emitterDefaults"]["burstCount"]},\n'
-            "}\n"
-        )
-        (out_dir / "EffectConfig.lua").write_text(lua, encoding="utf-8")
-    return {"png": str(png_path), "manifest": str(json_path), "width": width, "height": height,
-            "frames": frames, "engine": engine}
-
-
-def main(argv: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Sculta VFX Studio: generate transparent animated sprite sheets.")
-    sub = parser.add_subparsers(dest="command", required=True)
-    gen = sub.add_parser("generate", help="generate a procedural VFX flipbook")
-    gen.add_argument("--preset", choices=sorted(PRESETS), default="explosion")
-    gen.add_argument("--output-dir", default="output/vfx")
-    gen.add_argument("--frames", type=int, default=16)
-    gen.add_argument("--resolution", type=int, default=128)
-    gen.add_argument("--columns", type=int, default=4)
-    gen.add_argument("--fps", type=float, default=24.0)
-    gen.add_argument("--seed", type=int, default=7)
-    gen.add_argument("--engine", choices=("generic", "roblox", "unity", "unreal"), default="generic")
-    gen.add_argument("--tint", default="255,255,255", help="RGB tint as R,G,B integers in 0..255")
-    args = parser.parse_args(argv)
-    try:
-        tint = tuple(int(part.strip()) for part in args.tint.split(","))
-        print(json.dumps(generate_flipbook(args.preset, args.output_dir, args.frames,
-                                           args.resolution, args.columns, args.seed,
-                                           args.fps, args.engine, tint), indent=2))
-    except ValueError as error:
-        parser.error(str(error))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+def main(argv:Iterable[str]|None=None):
+ p=argparse.ArgumentParser(description="Sculta VFX Studio: layered transparent game-effect flipbooks")
+ sub=p.add_subparsers(dest="command",required=True);g=sub.add_parser("generate")
+ g.add_argument("--preset",choices=sorted(PRESETS),default="explosion");g.add_argument("--output-dir",default="output/vfx")
+ g.add_argument("--frames",type=int,default=24);g.add_argument("--resolution",type=int,default=128);g.add_argument("--columns",type=int,default=4)
+ g.add_argument("--fps",type=float,default=24);g.add_argument("--seed",type=int,default=7);g.add_argument("--engine",choices=ENGINES,default="generic")
+ g.add_argument("--tint",default="255,255,255");g.add_argument("--padding",type=int,default=4,help="transparent pixels around each frame for mip/filter bleed protection")
+ a=p.parse_args(argv)
+ try:print(json.dumps(generate_flipbook(a.preset,a.output_dir,a.frames,a.resolution,a.columns,a.seed,a.fps,a.engine,tuple(int(x.strip()) for x in a.tint.split(",")),a.padding),indent=2))
+ except ValueError as e:p.error(str(e))
+ return 0
+if __name__=="__main__":raise SystemExit(main())
