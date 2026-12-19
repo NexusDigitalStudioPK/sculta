@@ -32,9 +32,73 @@ DESC = {
  "smoke":"Soft overlapping smoke volumes with billowing turbulence.",
  "energy":"Pulsing concentric energy bands, filaments and orbiting motes.",
  "magic":"Twisting arcane ribbons, orbiting motes and a luminous core.",
- "portal":"Laye
-…[1 chars truncated — re-run with head/grep/tail for full output]…
-.3*r)+1)
+ "portal":"Layered portal rings with counter-rotating filaments.",
+ "lightning":"Branching jagged electrical bolt, secondary forks and bright core.",
+ "spark":"Directional ballistic streaks with hot heads and fading trails.",
+ "shockwave":"Thin expanding pressure ring and soft atmospheric rim.",
+ "dust":"Low outward-rolling ground dust and suspended grit.",
+ "muzzle_flash":"Directional hot flash, flame petals and short sparks.",
+ "water_splash":"Crown-shaped liquid burst, droplets and falling arcs.",
+ "shield":"Protective dome ring with traveling energy ripples.",
+ "heal":"Rising motes and spiral healing ribbons.",
+ "projectile_trail":"Narrow luminous tapered trail with a bright leading core.",
+ "ice_burst":"Radial crystalline shards and a cold expanding frost ring.",
+ "poison":"Slow toxic vapor curls with drifting luminous bubbles.",
+}
+EMITTER = {
+ "fire":([.45,1.2],[.7,2.8],[.4,1.1],26,0),"explosion":([.35,1.4],[7,22],[.25,1.8],0,42),
+ "impact":([.12,.48],[9,25],[.15,.75],0,28),"smoke":([1.4,3.4],[.4,2.2],[1,2.8],8,5),
+ "energy":([.4,1],[1,4],[.25,.9],0,18),"magic":([.5,1.4],[.5,2.5],[.2,.8],0,24),
+ "portal":([1,2],[.2,1.2],[.5,1.4],14,0),"lightning":([.08,.24],[0,1],[.5,1.4],0,1),
+ "spark":([.12,.6],[8,30],[.08,.35],0,36),"shockwave":([.22,.7],[6,18],[.6,2.4],0,1),
+ "dust":([.8,2],[1,5],[.8,2.4],0,18),"muzzle_flash":([.04,.12],[1,5],[.4,1],0,1),
+ "water_splash":([.35,1],[4,15],[.12,.65],0,32),"shield":([.35,.9],[.5,2.5],[.4,1.2],0,12),
+ "heal":([.7,1.8],[.4,2.1],[.18,.6],0,26),"projectile_trail":([.16,.48],[3,9],[.12,.5],22,0),
+ "ice_burst":([.28,.8],[4,14],[.1,.5],0,24),"poison":([1.2,2.8],[.2,1.5],[.3,1.1],12,8),
+}
+LOOPS={"energy","magic","portal","projectile_trail","poison"}
+PRESETS={k:{"colors":v,"blend":"alpha" if k in {"smoke","dust","poison"} else "additive",
+ "description":DESC[k],"loop":k in LOOPS,
+ "emitter":{"lifetimeSeconds":EMITTER[k][0],"speed":EMITTER[k][1],"size":EMITTER[k][2],"rate":EMITTER[k][3],"burstCount":EMITTER[k][4]}} for k,v in PALETTES.items()}
+ENGINES=("generic","roblox","unity","unreal","godot","web")
+
+def clamp(x,lo=0.0,hi=1.0): return max(lo,min(hi,x))
+def ease(x): return 1-(1-clamp(x))**2.6
+def _tint_color(c,t): return tuple(round(c[i]*t[i]/255) for i in range(3))
+def blend(px,w,x,y,c,a,add=True):
+ if x<0 or y<0 or x>=w or y>=w or a<=.001:return
+ a=clamp(a);o=(y*w+x)*4
+ if add:
+  for k in range(3): px[o+k]=min(255,px[o+k]+round(c[k]*a))
+  px[o+3]=max(px[o+3],round(a*255));return
+ da=px[o+3]/255;oa=a+da*(1-a)
+ if oa<=0:return
+ for k in range(3):px[o+k]=round((c[k]*a+px[o+k]*da*(1-a))/oa)
+ px[o+3]=round(oa*255)
+
+def disc(px,w,cx,cy,rx,ry,col,strength,add=True,soft=2.8):
+ if rx<=0 or ry<=0:return
+ x0=max(0,int((cx-rx*1.8)*w));x1=min(w-1,int((cx+rx*1.8)*w)+1)
+ y0=max(0,int((cy-ry*1.8)*w));y1=min(w-1,int((cy+ry*1.8)*w)+1)
+ for y in range(y0,y1+1):
+  ny=((y+.5)/w-cy)/ry
+  for x in range(x0,x1+1):
+   nx=((x+.5)/w-cx)/rx
+   blend(px,w,x,y,col,strength*math.exp(-soft*(nx*nx+ny*ny)),add)
+
+def ring(px,w,cx,cy,rx,ry,thick,col,strength,add=True,wobble=0,phase=0):
+ pad=thick*2.7;x0=max(0,int((cx-rx-pad)*w));x1=min(w-1,int((cx+rx+pad)*w)+1)
+ y0=max(0,int((cy-ry-pad)*w));y1=min(w-1,int((cy+ry+pad)*w)+1)
+ for y in range(y0,y1+1):
+  for x in range(x0,x1+1):
+   dx=((x+.5)/w-cx)/rx;dy=((y+.5)/w-cy)/ry;ang=math.atan2(dy,dx)
+   target=1+wobble*math.sin(ang*7+phase)
+   d=abs(math.hypot(dx,dy)-target)*min(rx,ry)
+   blend(px,w,x,y,col,strength*math.exp(-2.4*(d/thick)**2),add)
+
+def line(px,w,a,b,width,col,strength,add=True):
+ ax,ay=a[0]*w,a[1]*w;bx,by=b[0]*w,b[1]*w;r=max(.7,width*w)
+ x0=max(0,int(min(ax,bx)-2.3*r));x1=min(w-1,int(max(ax,bx)+2.3*r)+1)
  y0=max(0,int(min(ay,by)-2.3*r));y1=min(w-1,int(max(ay,by)+2.3*r)+1)
  vx,vy=bx-ax,by-ay;l2=vx*vx+vy*vy
  for y in range(y0,y1+1):
