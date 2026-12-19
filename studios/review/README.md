@@ -36,7 +36,7 @@ On Windows, use `python` instead of `python3`.
 }
 ```
 
-Paths are restricted to the repository workspace. Lint checks required media, stream types, source duration, timing ranges and basic layer parameters. The overlay input is a still image; animated flipbook playback and engine-native particle behavior remain the target engine's responsibility.
+Paths are restricted to the repository workspace. Lint checks required media, stream types, source duration, timing ranges, exclusive-track overlaps and optional normalized safe-zone bounds. Supply optional `timeline` entries with `track`, `start`, `end`, `asset`, and `bounds`; overlapping entries on an exclusive track are rejected. The overlay input is a still image; animated flipbook playback and engine-native particle behavior remain the target engine's responsibility.
 
 ## MCP tools
 | Tool | Purpose |
