@@ -103,6 +103,13 @@ class VfxStudioTests(unittest.TestCase):
             self.assertIn('FlipbookMode = "OneShot"', config)
             self.assertIn("LifetimeMin = 1.0, LifetimeMax = 1.0", config)
 
+    def test_water_splash_keeps_a_readable_visible_footprint(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = generate_flipbook("water_splash", temp, frames=8, resolution=64, columns=4, seed=19)
+            report = json.loads(Path(result["quality"]).read_text(encoding="utf-8"))
+            self.assertGreater(report["summary"]["coverage"]["mean"], 0.08)
+            self.assertGreater(report["summary"]["changedFrameTransitions"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
