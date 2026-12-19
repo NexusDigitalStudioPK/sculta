@@ -79,6 +79,7 @@ pub fn displace_height(src:&SculptMesh,map:HeightMapView<'_>,scale:f32,midlevel:
 pub struct UvDiagnostics{pub triangles_checked:usize,pub degenerate_uv_triangles:usize,pub out_of_bounds_vertices:usize}
 pub fn inspect_uvs(m:&SculptMesh)->Result<UvDiagnostics,SculptError>{
     if m.uvs.len()!=m.positions.len(){return Err(SculptError::InvalidUvCount);}
+    for (ti,t) in m.triangles.iter().enumerate(){for &ix in t{if ix as usize>=m.positions.len(){return Err(SculptError::InvalidIndex{triangle:ti,index:ix});}}}
     let out=m.uvs.iter().filter(|p|p[0]<0.||p[0]>1.||p[1]<0.||p[1]>1.).count();let mut deg=0;
     for t in &m.triangles{let a=m.uvs[t[0] as usize];let b=m.uvs[t[1] as usize];let c=m.uvs[t[2] as usize];
         let area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if area.abs()<=1e-12{deg+=1;}}
@@ -91,7 +92,7 @@ pub struct RgbaImage{pub width:usize,pub height:usize,pub pixels:Vec<u8>}
 impl RgbaImage{
     fn alloc(w:usize,h:usize,b:SculptBudget)->Result<Self,SculptError>{
         let n=w.checked_mul(h).ok_or(SculptError::BudgetExceeded("image pixel overflow"))?;
-        if w<2||h<2{return Err(SculptError::InvalidDimensions);}
+        if w==0||h==0{return Err(SculptError::InvalidDimensions);}
         if n>b.max_texture_pixels{return Err(SculptError::BudgetExceeded("image pixels"));}
         if n.checked_mul(4).ok_or(SculptError::BudgetExceeded("image byte overflow"))?>b.max_resident_bytes{return Err(SculptError::BudgetExceeded("image resident bytes"));}
         Ok(Self{width:w,height:h,pixels:vec![0;n*4]})
@@ -100,7 +101,8 @@ impl RgbaImage{
 /// Rasterize interpolated object-space vertex normals into UV space. This is a preview,
 /// not a tangent-space high-to-low projection bake; uncovered texels remain transparent.
 pub fn bake_object_normal_preview(m:&SculptMesh,s:BakeSettings,b:SculptBudget)->Result<RgbaImage,SculptError>{
-    m.validate(b)?;let mut img=RgbaImage::alloc(s.width,s.height,b)?;let ns=vertex_normals(m)?;let w=s.width as f32;let h=s.height as f32;
+    m.validate(b)?;
+    if s.width<2||s.height<2{return Err(SculptError::InvalidDimensions);}let mut img=RgbaImage::alloc(s.width,s.height,b)?;let ns=vertex_normals(m)?;let w=s.width as f32;let h=s.height as f32;
     for t in &m.triangles{let ids=[t[0] as usize,t[1] as usize,t[2] as usize];let uv=[m.uvs[ids[0]],m.uvs[ids[1]],m.uvs[ids[2]]];
         let area=(uv[1][0]-uv[0][0])*(uv[2][1]-uv[0][1])-(uv[1][1]-uv[0][1])*(uv[2][0]-uv[0][0]);if area.abs()<1e-12{continue;}
         let minx=(uv.iter().map(|p|p[0]).fold(f32::INFINITY,f32::min).clamp(0.,1.)*(w-1.)).floor() as usize;
@@ -112,8 +114,8 @@ pub fn bake_object_normal_preview(m:&SculptMesh,s:BakeSettings,b:SculptBudget)->
             let b2=((uv[1][0]-uv[0][0])*(p[1]-uv[0][1])-(uv[1][1]-uv[0][1])*(p[0]-uv[0][0]))/area;let b0=1.-b1-b2;
             if b0>=-1e-5&&b1>=-1e-5&&b2>=-1e-5{let n=norm([ns[ids[0]][0]*b0+ns[ids[1]][0]*b1+ns[ids[2]][0]*b2,
                 ns[ids[0]][1]*b0+ns[ids[1]][1]*b1+ns[ids[2]][1]*b2,ns[ids[0]][2]*b0+ns[ids[1]][2]*b1+ns[ids[2]][2]*b2]);
-                let i=(y*s.width+x)*4;img.pixels[i]=((n[0]*.5+.5)*255.).round() as u8;img.pixels[i+1]=((n[1]*.5+.5)*255.).round() as u8;
-                img.pixels[i+2]=((n[2]*.5+.5)*255.).round() as u8;img.pixels[i+3]=255;}}}
+                let i=(y*s.width+x)*4;img.pixels[i]=((n[0]*0.5+0.5)*255.).round() as u8;img.pixels[i+1]=((n[1]*0.5+0.5)*255.).round() as u8;
+                img.pixels[i+2]=((n[2]*0.5+0.5)*255.).round() as u8;img.pixels[i+3]=255;}}}
     }Ok(img)
 }
 /// Pack linear grayscale channels in glTF ORM order: R=AO, G=roughness, B=metallic.
