@@ -11,8 +11,12 @@
 - [AGENTS.md](AGENTS.md): Step-by-step integration guide for AI agents (MCP, CLI, constrained decoding, feedback loop)
 - [VFX/SFX Studios](studios/README.md): Generate animated transparent VFX flipbooks and actual PCM WAV game sound effects with standard-library tools
 - [VFX/SFX agent runbook](docs/agent-vfx-sfx-studios.md): Combined authoring, integration, and QA workflow
+- [3D Studio Skill](skills/sculta-3d-studio/SKILL.md): Agent instructions for strict 3D geometry production
 - [VFX Studio Skill](skills/sculta-vfx-studio/SKILL.md): Agent instructions for flipbook VFX generation
 - [SFX Studio Skill](skills/sculta-sfx-studio/SKILL.md): Agent instructions for procedural WAV generation
+- [Unified Creative Studio](studios/creative_studio.py): Coordinate Sculta 3D + layered VFX + layered SFX for one event, with a hash-addressed manifest
+- [Creative Studio Skill](skills/sculta-creative-studio/SKILL.md): Agent orchestration workflow for complete game events
+- [Creative Studio Example](examples/creative-studio/README.md): Runnable heavy-impact sample project
 - [grammar/sculta_pipe.gbnf](grammar/sculta_pipe.gbnf): Formal GBNF grammar for zero-syntax-error constrained decoding (llama.cpp, vLLM, XGrammar)
 - [crates/sculta-core](crates/sculta-core): Pure-Rust double-precision polyhedral mesh kernel, BVH booleans, bevel, shell, subsurf, gear, loft, thread, sweep, text3d, spatial queries, pure-Rust PNG/SVG renderer, GLB/analytic B-Rep STEP/3MF/STL/OBJ exporters
 - [crates/sculta-lang](crates/sculta-lang): `Sculta-Pipe` declarative modeling language evaluator

@@ -1,6 +1,6 @@
 # Agent Runbook: VFX Studio and SFX Studio
 
-Use these two studios when a task needs actual game-effect files, not only written descriptions. Both are local Python tools with no third-party Python dependencies.
+Use the VFX and SFX studios when a task needs actual game-effect files, not only written descriptions. Both are local Python tools with no third-party Python dependencies. For a complete event that also needs 3D geometry, use the [unified Creative Studio](agent-creative-studio.md).
 
 ## VFX Studio
 
@@ -9,10 +9,10 @@ Use these two studios when a task needs actual game-effect files, not only writt
 ```bash
 python3 -m studios.vfx.vfx_studio generate \
   --preset explosion --frames 16 --resolution 128 --columns 4 \
-  --fps 24 --seed 7 --engine roblox --output-dir output/vfx/explosion
+  --fps 24 --seed 7 --tint 255,180,110 --engine roblox --output-dir output/vfx/explosion
 ```
 
-Presets: fire, explosion, impact, smoke, energy, magic, portal, lightning, spark.
+Presets: fire, explosion, impact, smoke, energy, magic, portal, lightning, spark. Use `--tint R,G,B` to create color variants. Only energy, magic and portal are marked loopable; one-shot effects are not falsely labelled as seamless loops.
 
 Agent requirements:
 1. Define gameplay purpose, trigger, duration, camera distance, scale, palette, readability, loop/burst behavior and performance budget.
@@ -31,7 +31,7 @@ python3 -m studios.sfx.sfx_studio generate \
   --output-dir output/sfx/impact
 ```
 
-Presets: laser, explosion, impact, whoosh, magic, powerup, pickup, footstep, electric.
+Presets: laser, explosion, impact, whoosh, magic, powerup, pickup, footstep, electric. Use `--pitch` (0.25–4.0) and `--volume` to shape sound variants.
 
 Agent requirements:
 1. Define event, perceived material/weight, distance, duration, pitch envelope, intensity and one-shot/loop behavior.

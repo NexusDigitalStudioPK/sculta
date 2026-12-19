@@ -23,3 +23,6 @@ Engine labels: `generic`, `roblox`, `unity`, `unreal`. The manifest is an integr
 3. Check alpha, frame order, grid layout and loop seam.
 4. Integrate the PNG and tune spawn rate, lifetime, speed, size, orientation, lighting and blend in-engine.
 5. For hero effects, combine layers (flash + shock ring + smoke + sparks) rather than overloading one sheet.
+
+
+For combined geometry + effects + audio, use the [Creative Studio runner](../README.md) with a single event brief.

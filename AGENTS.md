@@ -151,3 +151,17 @@ For game visual/audio requests, read [`docs/agent-vfx-sfx-studios.md`](docs/agen
 - VFX presets: `fire`, `explosion`, `impact`, `smoke`, `energy`, `magic`, `portal`, `lightning`, `spark`. SFX presets: `laser`, `explosion`, `impact`, `whoosh`, `magic`, `powerup`, `pickup`, `footstep`, `electric`.
 - Generate variations, inspect the visuals, audition audio and integrate both in the target engine. Do not claim QA unless the files were actually inspected or listened to.
 - Keep the studios outside `sculta-core` and the MCP schema to preserve the lightweight geometry kernel. Manifests and Roblox Lua are integration scaffolds, not full native engine projects or live particle simulations.
+
+
+---
+
+## 8. Unified Game Asset Events
+
+When a gameplay feature needs a model, VFX and SFX, use [`sculta-creative-studio`](skills/sculta-creative-studio/SKILL.md) and the shared runbook [`docs/agent-creative-studio.md`](docs/agent-creative-studio.md).
+
+- Supply one event brief containing `geometry.code`, VFX layers and SFX layers.
+- Run `python3 -m studios.creative_studio --brief event.json --output-dir output/event-name`.
+- The runner calls the strict Sculta CLI when it is installed, and always writes the 3D source script, effect assets, audio assets and a shared `event_manifest.json`.
+- Inspect the manifest: `generated` means a non-empty GLB was made; `source_only` means only the model script exists. Fix `failed` or `timeout`.
+- Generate separate VFX and SFX layers for the visual flash/shockwave/smoke and sound body/transient/tail. Keep event IDs and timing aligned.
+- Roblox target additionally receives a `GameEvent.lua` scaffold; upload generated assets and replace placeholder IDs before using it.

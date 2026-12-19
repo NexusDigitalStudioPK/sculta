@@ -150,7 +150,8 @@ def encode_rgba_png(width: int, height: int, pixels: bytes | bytearray) -> bytes
 
 def generate_flipbook(preset: str, output_dir: str | Path, frames: int = 16,
                       resolution: int = 128, columns: int = 4, seed: int = 7,
-                      fps: float = 24.0, engine: str = "generic") -> dict:
+                      fps: float = 24.0, engine: str = "generic",
+                      tint: tuple[int, int, int] = (255, 255, 255)) -> dict:
     if preset not in PRESETS:
         raise ValueError(f"unknown VFX preset {preset!r}; choose from {', '.join(sorted(PRESETS))}")
     if not 2 <= frames <= 64:
@@ -163,6 +164,8 @@ def generate_flipbook(preset: str, output_dir: str | Path, frames: int = 16,
         raise ValueError("fps must be finite, > 0 and <= 120")
     if engine not in {"generic", "roblox", "unity", "unreal"}:
         raise ValueError("engine must be generic, roblox, unity or unreal")
+    if len(tint) != 3 or any(not isinstance(channel, int) or channel < 0 or channel > 255 for channel in tint):
+        raise ValueError("tint must contain exactly three integer channels in 0..255")
     rows = math.ceil(frames / columns)
     width, height = columns * resolution, rows * resolution
     if width * height > 32_000_000:
@@ -170,7 +173,7 @@ def generate_flipbook(preset: str, output_dir: str | Path, frames: int = 16,
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
-    particle_color = PRESETS[preset]["colors"][-1]
+    particle_color = tuple(round(channel * tint[index] / 255) for index, channel in enumerate(PRESETS[preset]["colors"][-1]))
     particles = [(rng.uniform(0.14, 0.86), rng.uniform(0.18, 0.82),
                   rng.uniform(-0.18, 0.18), rng.uniform(-0.32, 0.18),
                   rng.uniform(0.018, 0.045), rng.uniform(0.45, 1.0)) for _ in range(24)]
@@ -186,7 +189,8 @@ def generate_flipbook(preset: str, output_dir: str | Path, frames: int = 16,
                 if intensity <= 0.004:
                     continue
                 alpha = _clamp(intensity * (0.76 if preset == "smoke" else 0.94))
-                color = _palette(intensity, PRESETS[preset]["colors"])
+                base_color = _palette(intensity, PRESETS[preset]["colors"])
+                color = tuple(round(channel * tint[index] / 255) for index, channel in enumerate(base_color))
                 offset = (py * resolution + px) * 4
                 frame[offset:offset + 4] = bytes((*color, round(alpha * 255)))
 
@@ -210,7 +214,8 @@ def generate_flipbook(preset: str, output_dir: str | Path, frames: int = 16,
 
     png_path = out_dir / f"{preset}_flipbook.png"
     png_path.write_bytes(encode_rgba_png(width, height, sheet))
-    loop = preset in {"fire", "smoke", "energy", "magic", "portal", "lightning"}
+    # Only presets whose procedural field is phase-periodic are marked loopable.
+    loop = preset in {"energy", "magic", "portal"}
     manifest = {
         "schemaVersion": 1, "name": f"sculta_{preset}", "studio": "sculta-vfx",
         "preset": preset, "description": PRESETS[preset]["description"], "engineTarget": engine,
@@ -223,7 +228,7 @@ def generate_flipbook(preset: str, output_dir: str | Path, frames: int = 16,
         "emitterDefaults": {"lifetimeSeconds": [0.45, 1.1], "speed": [1.0, 4.0],
                             "size": [0.35, 1.0], "rate": 18 if preset in {"fire", "smoke"} else 0,
                             "burstCount": 18 if preset not in {"fire", "smoke"} else 0},
-        "seed": seed,
+        "seed": seed, "tint": list(tint),
         "notes": ["Procedural flipbook starter; tune scale, lifetime, lighting and spawn rate in the target engine.",
                   "The generator creates texture and manifest data, not a native engine project or live simulation."],
     }
@@ -261,10 +266,15 @@ def main(argv: Iterable[str] | None = None) -> int:
     gen.add_argument("--fps", type=float, default=24.0)
     gen.add_argument("--seed", type=int, default=7)
     gen.add_argument("--engine", choices=("generic", "roblox", "unity", "unreal"), default="generic")
+    gen.add_argument("--tint", default="255,255,255", help="RGB tint as R,G,B integers in 0..255")
     args = parser.parse_args(argv)
-    print(json.dumps(generate_flipbook(args.preset, args.output_dir, args.frames,
-                                       args.resolution, args.columns, args.seed,
-                                       args.fps, args.engine), indent=2))
+    try:
+        tint = tuple(int(part.strip()) for part in args.tint.split(","))
+        print(json.dumps(generate_flipbook(args.preset, args.output_dir, args.frames,
+                                           args.resolution, args.columns, args.seed,
+                                           args.fps, args.engine, tint), indent=2))
+    except ValueError as error:
+        parser.error(str(error))
     return 0
 
 

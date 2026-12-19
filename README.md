@@ -80,6 +80,8 @@ Sculta is designed for drop-in agent use via **MCP**, **CLI**, **Agent Skills**,
 - **Full agent integration guide:** [`AGENTS.md`](AGENTS.md)
 - **VFX Studio skill:** [`skills/sculta-vfx-studio/SKILL.md`](skills/sculta-vfx-studio/SKILL.md)
 - **SFX Studio skill:** [`skills/sculta-sfx-studio/SKILL.md`](skills/sculta-sfx-studio/SKILL.md)
+- **3D Studio skill:** [`skills/sculta-3d-studio/SKILL.md`](skills/sculta-3d-studio/SKILL.md)
+- **Unified Creative Studio skill:** [`skills/sculta-creative-studio/SKILL.md`](skills/sculta-creative-studio/SKILL.md)
 - **Studios index:** [`studios/README.md`](studios/README.md)
 - **Export an assembly:** [Keep two named parts in one GLB with the CLI or MCP](AGENTS.md#export-two-named-parts-in-one-glb).
 - **Constrained-decoding grammar:** [`grammar/sculta_pipe.gbnf`](grammar/sculta_pipe.gbnf) (`sculta spec --gbnf`)

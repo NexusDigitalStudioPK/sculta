@@ -58,8 +58,12 @@ These root files are packaged inside the `sculta` npm tarball and tuned for codi
 - [`SKILL.md`](../SKILL.md): Drop-in agent skill with five smoke-tested `Sculta-Pipe` recipes.
 - [`AGENTS.md`](../AGENTS.md): Compact agent workflow rules and CLI/MCP invocation guide.
 - [`agent-vfx-sfx-studios.md`](agent-vfx-sfx-studios.md): Runbook for generating visual effects and sound assets.
-- [`studios/`](../studios/README.md): VFX and SFX tools, usage guides and tests.
-- [`sculta-vfx-studio`](../skills/sculta-vfx-studio/SKILL.md) / [`sculta-sfx-studio`](../skills/sculta-sfx-studio/SKILL.md): Dedicated agent skills.
+- [`studios/`](../studios/README.md): 3D, VFX and SFX tools, usage guides and tests.
+- [`sculta-3d-studio`](../skills/sculta-3d-studio/SKILL.md): Dedicated 3D geometry agent skill.
+- [`sculta-vfx-studio`](../skills/sculta-vfx-studio/SKILL.md) / [`sculta-sfx-studio`](../skills/sculta-sfx-studio/SKILL.md): Dedicated VFX and SFX agent skills.
+- [`agent-creative-studio.md`](agent-creative-studio.md): Shared workflow coordinating 3D + VFX + SFX assets under one event ID.
+- [`sculta-creative-studio`](../skills/sculta-creative-studio/SKILL.md): One agent skill for the complete three-studio pipeline.
+- [Creative Studio example](../examples/creative-studio/README.md): Runnable multi-layer impact event brief.
 - [`llms.txt`](../llms.txt): Self-contained machine-readable language cheat sheet and repository index.
 - [`grammar/sculta_pipe.gbnf`](../grammar/sculta_pipe.gbnf): Formal GBNF grammar for constrained local-LLM decoding.
 

@@ -209,7 +209,18 @@ For game effects or audio, use the dedicated agent studios to generate actual fi
 - **SFX:** `python3 -m studios.sfx.sfx_studio generate --preset impact --sample-rate 44100 --seed 7 --output-dir output/sfx/impact` creates an actual 16-bit PCM WAV and metadata.
 - Generate separate visual layers and seed variations, inspect image alpha/frame layout, and listen to audio before calling an effect production-ready.
 - Do not describe the manifests as native engine project files, or procedural audio as recorded Foley/music.
-- Dedicated skills: [`sculta-vfx-studio`](skills/sculta-vfx-studio/SKILL.md) and [`sculta-sfx-studio`](skills/sculta-sfx-studio/SKILL.md).
+- Dedicated skills: [`sculta-3d-studio`](skills/sculta-3d-studio/SKILL.md), [`sculta-vfx-studio`](skills/sculta-vfx-studio/SKILL.md) and [`sculta-sfx-studio`](skills/sculta-sfx-studio/SKILL.md).
+
+
+## Unified Creative Studio
+
+For any gameplay asset/event that requires geometry, VFX and SFX together, use the [`sculta-creative-studio` skill](skills/sculta-creative-studio/SKILL.md) and the shared orchestrator:
+
+```bash
+python3 -m studios.creative_studio --brief event.json --output-dir output/event-name
+```
+
+The brief supplies `geometry.code`, a list of VFX layers and a list of SFX layers under one event ID. The runner creates a shared `event_manifest.json` with hashes and relative paths. If Sculta CLI is installed, it performs strict geometry generation and emits GLB + PNG preview + SVG blueprint. If not installed, it preserves the source script and marks geometry `source_only`; it never pretends a model was generated.
 
 ---
 
