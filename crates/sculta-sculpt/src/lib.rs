@@ -201,7 +201,7 @@ pub fn bake_tangent_normal_map(
             let tangent0=sub(raw_t,scale3(ln,dot(raw_t,ln)));let tangent=norm(tangent0);
             let handed=if dot(cross(ln,tangent),raw_b)<0.0{-1.0}else{1.0};
             let bitangent=scale3(norm(cross(ln,tangent)),handed);
-            let mut best:Option<(f32,[f32;3])>=None;
+            let mut best: Option<(f32,[f32;3])> = None;
             for sign in [1.0f32,-1.0f32]{
                 let origin=add(point,scale3(ln,settings.ray_epsilon*sign));
                 let direction=scale3(ln,-sign);
