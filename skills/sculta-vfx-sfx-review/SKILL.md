@@ -9,7 +9,7 @@ Use the local MCP server `sculta-vfx-sfx-review` from the repository root. It re
 
 ## Non-negotiable review loop
 
-1. **Plan and lint first.** Create a declarative JSON render plan and call `plan_lint`. Never pass arbitrary shell commands. Resolve all missing assets, invalid timing, stream-type errors and unsafe paths before rendering.
+1. **Plan and lint first.** Create a declarative JSON render plan and call `plan_lint`. Never pass arbitrary shell commands. Resolve all missing assets, invalid timing, exclusive-track overlaps, safe-zone violations, stream-type errors and unsafe paths before rendering.
 2. **Render a proxy.** Call `render_draft` for a 480p, 15fps preview. The tool stores an immutable revision.
 3. **Inspect what was rendered.** Call `inspect_sheet` and examine the returned PNG. Use `frame_at` for a 1:1 crop when text, edges, alpha fringes, alignment or particle details are unclear.
 4. **Inspect audio numerically.** Call `inspect_audio` for each source WAV and the final mix. Review integrated LUFS, true/sample peak, RMS, silence windows, clipping and transient timestamps. Do not claim to have listened to audio; this tool provides telemetry, not human listening.
