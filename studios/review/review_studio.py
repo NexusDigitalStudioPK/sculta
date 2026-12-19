@@ -151,7 +151,7 @@ def inspect_sheet(file:str,fps:float=1.0,columns:int=4)->dict[str,Any]:
     target=STATE_DIR/"inspection"/f"{source.stem}-contact.png"; target.parent.mkdir(parents=True,exist_ok=True)
     vf=f"fps={fps},select='lt(n,16)',scale=320:-2:flags=lanczos,drawtext=fontcolor=white:fontsize=13:box=1:boxcolor=black@0.65:text='%{pts\\:hms}':x=8:y=8,tile={columns}x4"
     _run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(source),"-vf",vf,"-frames:v","1",str(target)])
-    return {"path":str(target.relative_to(ROOT)),"fps":fps,"columns":columns,"image":_image(target)}
+    return {"path":str(target.relative_to(ROOT)),"fps":sample_fps,"columns":columns,"image":_image(target)}
 
 def frame_at(file:str,at:float,crop_box:list[int]|None=None)->dict[str,Any]:
     source=_path(file)
