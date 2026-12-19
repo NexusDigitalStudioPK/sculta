@@ -124,3 +124,17 @@ sculta spec --gbnf > sculta_pipe.gbnf
 - **Sharp revolved/mechanical subsurf:** Use `subsurf(1, crease=true)` if you want smooth curvature without shrinking sharp rims.
 - **Multi-part scenes & translucency:** Always pass `--scene` (CLI) or `scene: true` (MCP) when exporting/rendering scripts with multiple named parts — never boolean-merge separate objects just to export them together (`--scene` supports `.glb`, `.blend`, `.obj`, `.3mf`, `.stl`, `.step`, `.png`, `.svg`). For steam, glass, water, or lamps, use `mat(..., color=(r,g,b[,a]), alpha=, transmission=, ior=, emissive=(r,g,b), emissive_strength=, double_sided=)` (colors are display sRGB and automatically converted to linear RGB in `.glb`).
 - **Exporting for downstream tools:** Use `.glb` for web/Blender/Three.js (glTF 2.0 Y-up, sRGB→linear PBR materials + `alphaMode: "BLEND"` + `KHR_materials_transmission`/`emissive_strength` + LSCM UVs via `unwrap()`; pass `--scene` / `scene: true` for multi-part scenes), analytic B-Rep `.step` (watertight ISO 10303-21 AP214 solid lifting planes, cylinders, cones, spheres, and tori with exact intersection curves; supports multi-solid `--scene`), `.3mf`/`.stl` for 3D printing (model in mm? start the script with `units("mm")` so `.3mf`/`.step` declare millimetres; `.3mf` supports multi-object `--scene`; `.stl`/`.obj` have no unit field and keep model units; `.obj` supports multi-object `o <name>` `--scene`), `.svg` for dimensioned blueprints (supports `--scene` / `scene: true`), and `.blend` via Blender bridge.
+
+
+---
+
+## 6. High-Poly and Large 3D Asset Workflow
+
+For requests involving detailed game-ready props, creatures, vehicles, architecture, environments, or dense meshes, read [`docs/agent-high-poly-assets.md`](docs/agent-high-poly-assets.md) before generating geometry.
+
+- Plan the asset as named components with explicit scale, triangle budget, silhouette/detail priorities, materials, UV needs, collision needs, and target export formats.
+- Use the in-kernel `icosphere(r, subdiv=7)` for a dense spherical base (327,680 triangles maximum). The core primitive is intentionally bounded; do not imply unlimited geometry.
+- Estimate subdivision growth before each operation. Stop and inspect between major refinement stages; do not repeatedly subdivide a whole scene.
+- Keep large environments as separate named parts and export with `scene: true` / `--scene`. Use LODs and decimation for runtime copies, not as a substitute for a high-detail source.
+- Use Sculta's strict topology checks for solid assets. For organic sculpting or multi-million-polygon workflows beyond the kernel's current limits, use a dedicated mesh/sculpt backend or Blender bridge when available, then re-import and validate.
+- Deliver the native project/script, high-detail source mesh, optimized runtime mesh, preview, and a concise QA report where the selected tools support those outputs.
