@@ -45,6 +45,17 @@ jobs:
       - name: Build WASM and run npm smoke tests
         run: npm run build:wasm && npm test
 
+  python-studio-tests:
+    name: VFX & SFX studio tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run dependency-free studio tests
+        run: python -m unittest discover -s studios -t . -p "test_*.py" -v
+
   local-path-guard:
     name: Local path guard
     runs-on: ubuntu-latest

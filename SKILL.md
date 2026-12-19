@@ -1,6 +1,6 @@
 ---
 name: sculta
-description: Create, modify, inspect, render, and export watertight 3D polyhedral models in milliseconds using Sculta (a ~1.7 MB native / ~0.8 MB WASM pure-Rust headless 3D modeling engine). Use whenever a task involves 3D mesh/CAD generation, mechanical parts, gears, enclosures, brackets, threads, lofts, pipes, booleans, .glb/analytic B-Rep .step/.3mf/.stl/.obj/.blend export, 4-view .png studio previews, or dimensioned .svg engineering blueprints.
+description: Create, modify, inspect, render, and export watertight 3D polyhedral models in milliseconds using Sculta (a ~1.7 MB native / ~0.8 MB WASM pure-Rust headless 3D modeling engine). Use whenever a task involves 3D mesh/CAD generation, high-poly asset generation, large multi-part environments, procedural game VFX sprite sheets, particle-effect manifests, or procedural game SFX WAV generation, mechanical parts, gears, enclosures, brackets, threads, lofts, pipes, booleans, .glb/analytic B-Rep .step/.3mf/.stl/.obj/.blend export, 4-view .png studio previews, or dimensioned .svg engineering blueprints.
 ---
 
 # Sculta — Headless 3D Modeling Skill
@@ -88,7 +88,7 @@ Minimize round-trips and output tokens by treating `Sculta-Pipe` as a parametric
 | `cyl(r, h, segs=32, axis=x\|y\|z, at=, z0=)` | Cylinder (`axis=x`, `y`, or `z` unquoted, default `z`; `segs=6` gives hex vertices at `k*60°`) |
 | `cone(r0, r1, h)` | Frustum / cone |
 | `sphere(r, segs=32, rings=)` | UV sphere (`rings` = latitude bands, default `max(segs/2, 12)`; set both low for a faceted ball) |
-| `icosphere(r, subdiv=1)` | Icosphere: near-equal triangles with no poles, `20 * 4^subdiv` faces (subdiv 0..5; the shape Blender calls Ico Sphere) |
+| `icosphere(r, subdiv=1)` | Icosphere: near-equal triangles with no poles, `20 * 4^subdiv` faces (subdiv 0..7; level 7 = 327,680 triangles; the shape Blender calls Ico Sphere) |
 | `torus(R, r, segs=32, rings=)` | Major radius `R` and tube radius `r` must satisfy `0 < r < R`. Use `segs` around the ring and `rings` around the tube (default `max(segs/2, 12)`). Try `segs=6, rings=4` for a low-poly ring. |
 | `pipe(ro, ri, h)` | Hollow cylindrical tube (`segs=32`, 3..128) |
 | `gear(teeth, module=1.0, h=1.0, pressure_angle=20, bore=0)` | Involute spur gear (tooth 0 on `+X`, center distance `m*(z1+z2)/2`, gear 2 rotated `180/z2` degrees for even `z2` or zero for odd `z2`). Rotate `cyl(bore, h)` with the 32-sided bore for a flush fit, or allow clearance. |
@@ -188,6 +188,39 @@ _handle = arc_tube(center=(0.48, 0, 0.5), rx=0.26, rz=0.28, start=-85, end=85, r
 mug = _body | add(_handle)
   | mat("terracotta", color=(0.72, 0.36, 0.24), metallic=0.0, roughness=0.72)
 ```
+
+
+## High-poly and large-asset production
+
+For detailed agent instructions, read [docs/agent-high-poly-assets.md](docs/agent-high-poly-assets.md) before building a dense mesh or a large scene.
+
+- The in-kernel icosphere supports subdivision levels 0–7 (up to 327,680 triangles). This is a deliberate bounded primitive, not an unlimited sculpting engine.
+- Estimate polygon growth before subdivision: each Catmull–Clark level grows face counts roughly fourfold. Never apply repeated subdivision blindly.
+- Build large assets as named parts and export with `scene: true` / `--scene`; avoid merging an entire environment into one Boolean solid.
+- Use Sculta for parametric/hard-surface construction, topology checks, scene assembly, and export. For sculpted creatures, foliage, terrain, cloth, or multi-million-polygon source meshes, use an available dedicated sculpt/mesh tool or Blender bridge, then import and validate the result in Sculta.
+- Never claim that file size is unlimited. Actual limits are available RAM, CPU time, export format, and downstream application capacity.
+
+
+## VFX and SFX Studios
+
+For game effects or audio, use the dedicated agent studios to generate actual files instead of returning only text prompts. Read [`docs/agent-vfx-sfx-studios.md`](docs/agent-vfx-sfx-studios.md).
+
+- **VFX:** `python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 16 --resolution 128 --columns 4 --engine generic --output-dir output/vfx/explosion` creates an RGBA flipbook PNG and effect manifest. Roblox target also emits an `EffectConfig.lua` scaffold.
+- **SFX:** `python3 -m studios.sfx.sfx_studio generate --preset impact --sample-rate 44100 --seed 7 --output-dir output/sfx/impact` creates an actual 16-bit PCM WAV and metadata.
+- Generate separate visual layers and seed variations, inspect image alpha/frame layout, and listen to audio before calling an effect production-ready.
+- Do not describe the manifests as native engine project files, or procedural audio as recorded Foley/music.
+- Dedicated skills: [`sculta-3d-studio`](skills/sculta-3d-studio/SKILL.md), [`sculta-vfx-studio`](skills/sculta-vfx-studio/SKILL.md) and [`sculta-sfx-studio`](skills/sculta-sfx-studio/SKILL.md).
+
+
+## Unified Creative Studio
+
+For any gameplay asset/event that requires geometry, VFX and SFX together, use the [`sculta-creative-studio` skill](skills/sculta-creative-studio/SKILL.md) and the shared orchestrator:
+
+```bash
+python3 -m studios.creative_studio --brief event.json --output-dir output/event-name
+```
+
+The brief supplies `geometry.code`, a list of VFX layers and a list of SFX layers under one event ID. The runner creates a shared `event_manifest.json` with hashes and relative paths. If Sculta CLI is installed, it performs strict geometry generation and emits GLB + PNG preview + SVG blueprint. If not installed, it preserves the source script and marks geometry `source_only`; it never pretends a model was generated.
 
 ---
 

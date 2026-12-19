@@ -24,6 +24,12 @@ fn icosphere_counts_follow_subdivision() {
 }
 
 #[test]
+fn high_poly_icosphere_ceiling_is_explicit() {
+    assert_eq!(MAX_ICOSPHERE_SUBDIV, 7);
+    assert_eq!(icosphere_face_count(MAX_ICOSPHERE_SUBDIV), 327_680);
+}
+
+#[test]
 fn icosphere_is_closed_manifold() {
     for subdiv in 0..=3 {
         let m = make_icosphere(1.0, subdiv, 1);

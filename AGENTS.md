@@ -124,3 +124,44 @@ sculta spec --gbnf > sculta_pipe.gbnf
 - **Sharp revolved/mechanical subsurf:** Use `subsurf(1, crease=true)` if you want smooth curvature without shrinking sharp rims.
 - **Multi-part scenes & translucency:** Always pass `--scene` (CLI) or `scene: true` (MCP) when exporting/rendering scripts with multiple named parts — never boolean-merge separate objects just to export them together (`--scene` supports `.glb`, `.blend`, `.obj`, `.3mf`, `.stl`, `.step`, `.png`, `.svg`). For steam, glass, water, or lamps, use `mat(..., color=(r,g,b[,a]), alpha=, transmission=, ior=, emissive=(r,g,b), emissive_strength=, double_sided=)` (colors are display sRGB and automatically converted to linear RGB in `.glb`).
 - **Exporting for downstream tools:** Use `.glb` for web/Blender/Three.js (glTF 2.0 Y-up, sRGB→linear PBR materials + `alphaMode: "BLEND"` + `KHR_materials_transmission`/`emissive_strength` + LSCM UVs via `unwrap()`; pass `--scene` / `scene: true` for multi-part scenes), analytic B-Rep `.step` (watertight ISO 10303-21 AP214 solid lifting planes, cylinders, cones, spheres, and tori with exact intersection curves; supports multi-solid `--scene`), `.3mf`/`.stl` for 3D printing (model in mm? start the script with `units("mm")` so `.3mf`/`.step` declare millimetres; `.3mf` supports multi-object `--scene`; `.stl`/`.obj` have no unit field and keep model units; `.obj` supports multi-object `o <name>` `--scene`), `.svg` for dimensioned blueprints (supports `--scene` / `scene: true`), and `.blend` via Blender bridge.
+
+
+---
+
+## 6. High-Poly and Large 3D Asset Workflow
+
+For requests involving detailed game-ready props, creatures, vehicles, architecture, environments, or dense meshes, read [`docs/agent-high-poly-assets.md`](docs/agent-high-poly-assets.md) before generating geometry.
+
+- Plan the asset as named components with explicit scale, triangle budget, silhouette/detail priorities, materials, UV needs, collision needs, and target export formats.
+- Use the in-kernel `icosphere(r, subdiv=7)` for a dense spherical base (327,680 triangles maximum). The core primitive is intentionally bounded; do not imply unlimited geometry.
+- Estimate subdivision growth before each operation. Stop and inspect between major refinement stages; do not repeatedly subdivide a whole scene.
+- Keep large environments as separate named parts and export with `scene: true` / `--scene`. Use LODs and decimation for runtime copies, not as a substitute for a high-detail source.
+- Use Sculta's strict topology checks for solid assets. For organic sculpting or multi-million-polygon workflows beyond the kernel's current limits, use a dedicated mesh/sculpt backend or Blender bridge when available, then re-import and validate.
+- Deliver the native project/script, high-detail source mesh, optimized runtime mesh, preview, and a concise QA report where the selected tools support those outputs.
+
+
+---
+
+## 7. Generate VFX and SFX Assets
+
+For game visual/audio requests, read [`docs/agent-vfx-sfx-studios.md`](docs/agent-vfx-sfx-studios.md) and the matching studio README before authoring.
+
+- **VFX Studio:** `python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 16 --resolution 128 --columns 4 --engine generic --output-dir output/vfx/explosion`. Produces a transparent RGBA PNG flipbook and `effect.json`; `--engine roblox` also writes an `EffectConfig.lua` scaffold.
+- **SFX Studio:** `python3 -m studios.sfx.sfx_studio generate --preset impact --sample-rate 44100 --seed 7 --output-dir output/sfx/impact`. Produces a real mono 16-bit PCM WAV and JSON metadata.
+- VFX presets: `fire`, `explosion`, `impact`, `smoke`, `energy`, `magic`, `portal`, `lightning`, `spark`. SFX presets: `laser`, `explosion`, `impact`, `whoosh`, `magic`, `powerup`, `pickup`, `footstep`, `electric`.
+- Generate variations, inspect the visuals, audition audio and integrate both in the target engine. Do not claim QA unless the files were actually inspected or listened to.
+- Keep the studios outside `sculta-core` and the MCP schema to preserve the lightweight geometry kernel. Manifests and Roblox Lua are integration scaffolds, not full native engine projects or live particle simulations.
+
+
+---
+
+## 8. Unified Game Asset Events
+
+When a gameplay feature needs a model, VFX and SFX, use [`sculta-creative-studio`](skills/sculta-creative-studio/SKILL.md) and the shared runbook [`docs/agent-creative-studio.md`](docs/agent-creative-studio.md).
+
+- Supply one event brief containing `geometry.code`, VFX layers and SFX layers.
+- Run `python3 -m studios.creative_studio --brief event.json --output-dir output/event-name`.
+- The runner calls the strict Sculta CLI when it is installed, and always writes the 3D source script, effect assets, audio assets and a shared `event_manifest.json`.
+- Inspect the manifest: `generated` means a non-empty GLB was made; `source_only` means only the model script exists. Fix `failed` or `timeout`.
+- Generate separate VFX and SFX layers for the visual flash/shockwave/smoke and sound body/transient/tail. Keep event IDs and timing aligned.
+- Roblox target additionally receives a `GameEvent.lua` scaffold; upload generated assets and replace placeholder IDs before using it.

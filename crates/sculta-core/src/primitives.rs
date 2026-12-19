@@ -5,7 +5,7 @@ use crate::analytic::{AnalyticSurface, SurfaceRef, MIN_ANALYTIC_CURVED_SEGS};
 use crate::math::Vec3;
 use crate::mesh::PolyMesh;
 use smallvec::smallvec;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::f64::consts::PI;
 
 /// Axis-aligned box centered at the origin with dimensions (sx, sy, sz).
@@ -264,8 +264,10 @@ pub fn make_sphere(radius: f64, u_segs: usize, v_segs: usize, op_id: u32) -> Pol
     m
 }
 
-/// Maximum subdivision level of [`make_icosphere`]: 20 * 4^5 = 20,480 faces.
-pub const MAX_ICOSPHERE_SUBDIV: usize = 5;
+/// Maximum subdivision level of [`make_icosphere`]: 20 * 4^7 = 327,680 faces.
+/// This is a deliberate high-poly ceiling for the in-memory B-Rep kernel; larger sculpt meshes
+/// should be generated/imported through a dedicated mesh tool and validated with Sculta.
+pub const MAX_ICOSPHERE_SUBDIV: usize = 7;
 
 /// Number of triangles an icosphere at `subdiv` has: 20 * 4^subdiv.
 pub fn icosphere_face_count(subdiv: usize) -> usize {
@@ -320,7 +322,10 @@ pub fn make_icosphere(radius: f64, subdiv: usize, op_id: u32) -> PolyMesh {
         [9, 8, 1],
     ];
     for _ in 0..subdiv {
-        let mut mids: BTreeMap<(usize, usize), usize> = BTreeMap::new();
+        // The map is only queried during face traversal; its iteration order is never observed.
+        // Hash lookup avoids the O(log n) insertion cost at high subdivision levels while
+        // deterministic traversal still assigns vertex IDs in a deterministic order.
+        let mut mids: HashMap<(usize, usize), usize> = HashMap::with_capacity(faces.len() * 3 / 2);
         let mut next = Vec::with_capacity(faces.len() * 4);
         for tri in &faces {
             let mut mid = [0usize; 3];
