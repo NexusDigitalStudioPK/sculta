@@ -12,10 +12,10 @@ Before starting, read:
 
 ## Capability gate (mandatory)
 
-The `sculta-sculpt` companion crate and its production baking pipeline are a planned addon until the repository contains the crate, executable/API, tests, and release artifacts. Inspect the actual checkout and available commands first. Do not invent CLI flags, MCP tools, WebGPU availability, or successful bake receipts.
+The `sculta-sculpt` companion crate now exists as an opt-in CPU utility crate. Its implemented APIs are limited to budgeted mesh validation, 16-bit height displacement, UV diagnostics, object-space normal previews, and ORM channel packing. Full sculpting, high-to-low tangent-space baking, AO/curvature generation, LODs, GLB material integration, GPU and browser workers remain unimplemented. Inspect the actual checkout and available commands first. Do not invent CLI flags, MCP tools, WebGPU availability, or successful bake receipts.
 
-If the companion is absent:
-- Use existing Sculta for supported parametric geometry, UV unwrap, remesh, decimation, validation and export.
+If a requested capability is absent:
+- Use the implemented crate only for its documented operations. Use existing Sculta for supported parametric geometry, UV unwrap, remesh, decimation, validation and export.
 - Route organic multi-million-polygon sculpting and PBR map baking only to an installed specialist backend.
 - If no backend is available, create a detailed asset plan and the best supported Sculta geometry, then clearly mark sculpt/bake stages as unavailable.
 - Never claim STL contains textures or that vertex/material colors are baked image maps.
