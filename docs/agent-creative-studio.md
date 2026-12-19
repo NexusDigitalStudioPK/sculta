@@ -1,44 +1,45 @@
 # Sculta Creative Studio: Unified 3D + VFX + SFX Pipeline
 
-Use one JSON brief to create the geometry, VFX layers and SFX layers for a single gameplay event. Every output is recorded under one event ID and included in a manifest with file size and SHA-256.
+Use one event brief to coordinate the model, VFX and SFX for a gameplay event. All assets share one event ID and are recorded in event_manifest.json with relative paths, byte counts and SHA-256 hashes.
 
-## Quickstart
+## Fast start with a template
 
-```bash
-python3 -m studios.creative_studio --brief examples/creative-studio/heavy-impact.json --output-dir output/heavy-impact
-```
+    python3 -m studios.template_catalog list
+    python3 -m studios.creative_studio --template heavy-impact --engine roblox --output-dir output/heavy-impact
 
-The runner:
-1. Uses the dedicated 3D Studio to save the Sculta-Pipe source and, when a Sculta CLI binary is installed, invokes strict geometry evaluation with craftsmanship critique and scene export to GLB, PNG preview and SVG blueprint.
-2. Generates each VFX layer as a transparent PNG flipbook with effect metadata. Color can be varied with RGB tint, frame count, resolution and seed.
-3. Generates each SFX layer as a PCM WAV with duration, volume, pitch, sample rate and seed.
-4. Writes `event_manifest.json` with relative paths and SHA-256 hashes, plus a Roblox `GameEvent.lua` scaffold when `engine` is `roblox`.
+Or copy and customize a brief:
 
-## Honest 3D status
+    python3 -m studios.template_catalog copy heavy-impact --output /tmp/my-event.json
+    python3 -m studios.creative_studio --brief /tmp/my-event.json --output-dir output/my-event
 
-- `generated`: Sculta CLI returned success and a non-empty GLB exists.
-- `source_only`: the geometry source was saved but Sculta CLI was unavailable.
-- `failed`, `timeout` or `incomplete`: the CLI did not create a verifiable GLB. Do not treat the event bundle as fully built until fixed.
+Fourteen templates are included. They contain multiple VFX/SFX layers and a minimal geometry placeholder; replace it with the actual model source.
 
-Pass `--sculta-bin /path/to/sculta` when the executable is not on PATH. `--timeout` accepts 1–1800 seconds.
+## What the runner generates
 
-## Example brief schema
+1. Saves Sculta-Pipe geometry source and invokes strict CLI export when a Sculta executable is available.
+2. Generates every VFX layer as a transparent flipbook PNG, effect manifest, quality report and preview.
+3. Generates each SFX master WAV plus independent layer stems and signal metadata.
+4. Writes one event_manifest.json with all asset hashes, engine profiles, event timing and a manual-review-required QA status.
+5. Writes a Roblox GameEvent.lua configuration scaffold when engine is roblox.
 
-The supplied [heavy-impact brief](../examples/creative-studio/heavy-impact.json) demonstrates the schema. It requires:
-- `project`, `event_id` and `engine`;
-- `geometry.code`: a valid Sculta-Pipe source script;
-- `vfx`: an array of layer objects with `preset` and optional `name`, `frames`, `resolution`, `columns`, `fps`, `seed`, and `tint`;
-- `sfx`: an array of layer objects with `preset` and optional `name`, `duration`, `sample_rate`, `seed`, `volume`, and `pitch`;
-- optional `event` details such as trigger, onset and cooldown.
+## Engine targets
 
-At least one layer from each studio is required. Names are normalized to safe output folder names. A maximum of 16 VFX and 16 SFX layers is enforced per event to avoid accidental runaway jobs.
+generic, roblox, unity, unreal, godot and web. The profiles contain integration mappings, not complete native engine projects. Import and tune materials, particle systems, attenuation, audio concurrency and event timing in the target engine.
 
-## Agent QA gates
+## Geometry status
 
-- Confirm the GLB receipt exists and geometry status is `generated`; strict mode must pass.
-- Inspect the model preview and open the GLB in a viewer when available.
-- Inspect each VFX flipbook's alpha channel, dimensions and frame layout. Only energy, magic and portal presets are currently marked loopable.
-- Listen to each WAV, compare seed/pitch/volume variations, and verify duration and sample rate.
-- Confirm every asset appears in the manifest under the same event ID. Import the generated PNG/WAV files into the target engine and replace upload placeholders in `GameEvent.lua`.
+- generated: Sculta CLI returned success and a non-empty GLB exists.
+- source_only: model source is saved but CLI/export was unavailable.
+- failed, timeout or incomplete: no verifiable GLB; fix before claiming a complete model package.
 
-These local studios produce actual source/texture/audio files and integration scaffolds, not full native game-engine projects or a live GPU particle simulation.
+Pass --sculta-bin /path/to/sculta when the binary is not on PATH. Timeout accepts 1–1800 seconds.
+
+## QA gates
+
+- Geometry: GLB exists, scale and topology reviewed.
+- VFX: open preview.html, inspect alpha and frame motion, verify tile grid and loop; inspect quality_report.json warnings.
+- SFX: inspect signal metrics, audition master and important stems, check transient/body/tail balance.
+- Integration: confirm engine material blend, playback grid, event onset, spatial rolloff, concurrency and cooldown.
+- Manifest: all sources, previews, reports, masters and stems have valid relative receipts and hashes.
+
+Automated checks cannot verify aesthetics or sonic quality. The event manifest must remain manual-review-required until a visual review and audio audition occur. Never mark it approved just because files were generated.
