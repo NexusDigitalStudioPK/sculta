@@ -111,5 +111,36 @@ class VfxStudioTests(unittest.TestCase):
             self.assertGreater(report["summary"]["changedFrameTransitions"], 0)
 
 
+    def test_loop_flags_match_actual_motion_and_seams_are_bounded(self):
+        for preset in ("energy", "magic", "portal", "shield"):
+            with self.subTest(preset=preset), tempfile.TemporaryDirectory() as temp:
+                result = generate_flipbook(preset, temp, frames=8, resolution=32, columns=4, seed=11)
+                manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+                self.assertTrue(manifest["flipbook"]["loop"])
+                self.assertIsNotNone(manifest["temporalQA"]["loopSeamMeanAbs"])
+                self.assertLess(manifest["temporalQA"]["loopSeamMeanAbs"], 0.12)
+        for preset in ("poison", "projectile_trail"):
+            with self.subTest(preset=preset), tempfile.TemporaryDirectory() as temp:
+                result = generate_flipbook(preset, temp, frames=8, resolution=32, columns=4, seed=11)
+                manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+                self.assertFalse(manifest["flipbook"]["loop"])
+                self.assertIsNone(manifest["temporalQA"]["loopSeamMeanAbs"])
+
+    def test_turbulent_field_effects_have_volume_and_temporal_metrics(self):
+        for preset in ("fire", "smoke", "dust", "poison"):
+            with self.subTest(preset=preset), tempfile.TemporaryDirectory() as temp:
+                result = generate_flipbook(preset, temp, frames=8, resolution=40, columns=4, seed=23)
+                manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+                self.assertGreater(manifest["quality"]["coverage"]["mean"], 0.005)
+                self.assertIn("maxFrameDelta", manifest["quality"])
+                self.assertIn("edgeCoverage", json.loads(Path(result["quality"]).read_text())["frameReports"][0])
+
+    def test_lightning_animation_does_not_randomly_reseed_its_bolt_each_frame(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = generate_flipbook("lightning", temp, frames=12, resolution=48, columns=4, seed=37)
+            manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+            self.assertLess(manifest["temporalQA"]["maxFrameDelta"], 0.2)
+
+
 if __name__ == "__main__":
     unittest.main()

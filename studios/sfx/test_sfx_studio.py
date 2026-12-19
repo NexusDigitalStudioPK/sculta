@@ -77,5 +77,21 @@ class SfxStudioTests(unittest.TestCase):
                 self.assertEqual(meta_a["frames"], meta_b["frames"])
 
 
+    def test_signal_metadata_includes_spectral_and_temporal_diagnostics(self):
+        _, metadata = synthesize("explosion", 0.4, sample_rate=12000, seed=31)
+        for key in ("peakDbfs", "rmsDbfs", "zeroCrossingRate", "silenceRatio", "attackRms", "bodyRms", "tailRms", "bandEnergyShare"):
+            self.assertIn(key, metadata["mix"])
+        self.assertIn("preLimiterPeak", metadata)
+        self.assertIn("limiterReductionDb", metadata)
+        self.assertTrue(metadata["quality"]["listeningRequired"])
+
+    def test_layer_recipe_exposes_adsr_and_filter_motion(self):
+        _, metadata = synthesize("wind", 1.0, sample_rate=12000, seed=9)
+        wind = next(layer for layer in metadata["layerRecipes"] if layer["name"] == "wind-bed")
+        self.assertGreater(wind["sustain"], 0.0)
+        self.assertGreater(wind["release"], 0.0)
+        self.assertIsNotNone(wind["cutoffEnd"])
+
+
 if __name__ == "__main__":
     unittest.main()

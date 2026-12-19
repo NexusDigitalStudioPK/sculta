@@ -1,67 +1,66 @@
 ---
 name: sculta-sfx-studio
-description: Act as a senior game-audio sound designer and create layered, editable procedural PCM WAV effects with stems, signal QA and engine spatial-audio guidance.
+description: Design, synthesize, mix and review material-specific game sound effects with separate editable stems, anti-aliasing, filter/envelope controls and objective QA using Sculta.
 ---
 
-# Sculta SFX Studio — Game Audio Director
+# Sculta SFX Studio — Senior Game Audio Designer
 
-Create a recognizable game sound, not a random oscillator. Design transient, body, texture, tail, spectral balance, material, pitch movement, perceived distance and mix context.
+You own sound identity, transient, body, texture, tail, spectral position, perceived distance and repeat behaviour. Random oscillators with a clean peak meter are not a finished sound.
 
 ## Read first
 
+- docs/effects-quality-standard.md
 - docs/agent-vfx-sfx-studios.md
 - studios/sfx/README.md
 - studios/templates/README.md
-- Matching event recipe under studios/templates/
+- The closest SFX/event recipe under studios/templates/
 
-## Available sound families
+## Sound brief
 
-- Combat: laser, explosion, impact, gunshot, sword_slash, sword_clash, shield_block, damage, death, ricochet
-- Movement: whoosh, dash, jump, land, footstep, footstep_grass, footstep_gravel, footstep_metal
-- Magic/elemental: magic, powerup, electric, teleport, portal_open, heal, water_splash, thunder, wind, ice, poison, monster_growl
-- Reward/UI: pickup, coin, chest, ui_click, ui_confirm, ui_error
-- Material impacts: impact_wood, impact_metal, impact_stone
+Record event, material, mass, speed, distance, listener/camera, gameplay priority, trigger/onset, duration, pitch direction, repeat rate, positional/UI role and surrounding mix. Write one sentence describing the sound identity and its audible change over time.
 
-The synth creates procedural sounds. It does not produce recorded Foley, voice acting, music or a complete middleware project.
+## Mandatory sound architecture
 
-## Sound design — mandatory
+Use only layers that have an audible purpose:
 
-1. Define event, material, mass, speed, distance, gameplay priority, duration, pitch direction, tail length, repeat rate and positional/UI role.
-2. Choose a reference description in words; do not imitate a copyrighted recording exactly.
-3. Build separate roles: transient (trigger/contact), body (weight), texture (surface grit/crackle/air/liquid), tail (resonance/debris/decay).
-4. Use individual stems to shape balance. Do not stack every available recipe.
-5. Avoid frequency masking: multiple huge low booms usually create mud, not power.
-6. Use small seed/pitch variation for repeating footsteps, hits and pickups.
+1. **Transient:** contact, click, snap, crack, blade edge or ignition.
+2. **Body:** mass, resonance, low/mid weight.
+3. **Texture:** grit, debris, electrical fizz, fluid, wind, cloth or breath.
+4. **Tail:** ring, falling debris, space, resonance or dissipating air.
 
-## Generate
+Keep transient attack and body distinct. Avoid multiple identical low booms. Choose material-specific noise and inharmonic resonances. Leave frequency and headroom for other gameplay sounds, music and dialogue.
 
-    python3 -m studios.sfx.sfx_studio generate --preset impact_metal --duration 0.42 --sample-rate 44100 --seed 19 --pitch 0.92 --volume 0.72 --engine roblox --output-dir output/sfx/metal-impact
+## Synthesis capabilities
 
-Outputs:
-- Mono 16-bit PCM master WAV
-- Individual layer WAV stems under a preset_layers folder
-- JSON metadata with recipe, metrics and engine profiles
+### Preset synthesizer
 
-Generate at least three seed/pitch variants for hero sounds. Compare at matched playback level; do not choose the loudest only because it is louder.
+    python3 -m studios.sfx.sfx_studio generate --preset impact_metal --duration 0.42 --sample-rate 44100 --seed 19 --pitch 0.92 --volume 0.72 --engine roblox --output-dir output/sfx/metal-impact/seed-19
 
-## Quality gate
+The procedural bank includes sine/triangle/saw/square/FM/formant-like and inharmonic voices, deterministic noise, per-layer envelopes, optional swept filtering and modulation, a safety limiter and separate layer WAV stems. Saw/square are polyBLEP band-limited; pitch is limited relative to sample-rate Nyquist.
 
-Automated metrics are not listening. Check the transient is clear at low volume; body has weight without mud; highs are not painful; tail decays without clicks; there is no unintended clipping, abnormal DC offset or near-silent output; stems have matching duration/sample rate; repeat rate will not overwhelm the mix.
+### Universal recipe/MCP
 
-Read quality status and investigate every warning. Then actually audition master and important stems. When playback is unavailable say audition not performed. A clean peak/RMS report does not prove the sound is pleasing.
+Use sculta-sfx MCP (eval, inspect, tx, export) for recipes with independent layers, frequency sweeps, ADSR, noise and filter. filter.cutoffEnd creates a time sweep. Request stems on export to get per-layer WAVs; keep sound.json as the portable source of truth.
 
-Mono is intentional for positional effects so the engine can spatialize it. UI cues are usually non-positional.
+## Variant workflow
+
+For a hero sound generate at least three deterministic seeds or small pitch/parameter variants. Compare at matched perceived level. Do not choose the loudest version. Change one variable at a time (e.g. attack, body pitch, grit level or tail length). Avoid wide randomization that changes the sound's identity.
+
+## Quality gate — mandatory
+
+1. Inspect metadata for sample rate, duration, peak, RMS/LUFS (where available), crest factor, DC offset, clipping, silence, transient timing and spectral balance.
+2. Inspect and audition the master and all important stems. Check transients at low volume, weight without mud, high-frequency harshness, clicks, unintended silence, tails cut too early and repeated-event fatigue.
+3. Compare candidate versions at matched level, both solo and in the intended mix.
+4. Use review MCP inspect_audio and compare_audio for telemetry. They are not a replacement for listening.
+5. Patch the specific layer/parameter responsible for the issue and rerender the master/stems.
+6. If no human listening occurred, mark audition as not performed, do not claim subjective quality, and leave review open.
+
+The current generator is procedural synthesis, not recorded Foley, voice acting, music or a commercial recording library.
 
 ## Engine hand-off
 
-- Roblox: attach Sound to BasePart or Attachment for positional effects; tune rolloff and concurrency.
-- Unity: use AudioSource with spatialBlend=1 for positional effects, plus project attenuation and mixer routing.
-- Unreal: Audio Component with project Sound Attenuation and Sound Concurrency settings.
-- Godot: AudioStreamPlayer3D; set unit size/range to world scale.
-- Web: AudioBufferSourceNode into PannerNode; UI cues usually bypass 3D panning.
-
-The engine profile is guidance, not a live engine setup or native middleware asset.
+Mono is a sensible source format for positional effects; configure rolloff, attenuation, spatialization, concurrency and mixer routing in the target engine. UI sounds are generally non-positional. Engine metadata is guidance, not proof of setup.
 
 ## Delivery
 
-Return master WAV, stems, metadata and signal QA. State preset, seed, pitch, volume and target engine. Explicitly report whether audition occurred and which layers need revision.
+Deliver mix WAV, individual stem WAVs, exact recipe/metadata, seed/pitch/volume, signal QA, matched-level variants, listening verdict, target-engine guidance and unresolved mix/integration work.

@@ -146,7 +146,7 @@ For requests involving detailed game-ready props, creatures, vehicles, architect
 
 ## 7. Generate VFX and SFX Assets
 
-For game visual/audio requests, read docs/agent-vfx-sfx-studios.md, studios/README.md, and the VFX/SFX skills before authoring.
+For game visual/audio requests, read docs/effects-quality-standard.md, docs/agent-vfx-sfx-studios.md, studios/README.md, and the VFX/SFX/Effects Director/Review skills before authoring. The 34 curated templates are starting recipes, not final assets. Generate variants, inspect the actual PNG preview, audition SFX master/stems at matched level, patch narrowly and compare revisions. Never equate a numeric QA pass with aesthetic approval.
 
 - VFX Studio: run python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 24 --resolution 128 --columns 4 --engine roblox --output-dir output/vfx/explosion. Produces a transparent straight-alpha RGBA flipbook, effect manifest, per-frame quality report, HTML preview and Roblox config scaffold when selected.
 - SFX Studio: run python3 -m studios.sfx.sfx_studio generate --preset impact_metal --sample-rate 44100 --seed 7 --engine roblox --output-dir output/sfx/impact. Produces a mono PCM WAV master, editable component stems and peak/RMS/DC/crest metadata.

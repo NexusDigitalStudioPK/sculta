@@ -62,8 +62,11 @@ DEFAULTS = {
 
 # Voice tuple: name, waveform, amplitude, start Hz, end Hz, decay seconds,
 # attack seconds, low-pass cutoff Hz (0=no filter), echo amount, echo delay ms.
-def V(name,shape,amp,f0,f1,decay,attack=.002,cutoff=0,echo=0,delay=0):
- return {"name":name,"shape":shape,"amp":amp,"f0":f0,"f1":f1,"decay":decay,"attack":attack,"cutoff":cutoff,"echo":echo,"delay":delay}
+def V(name,shape,amp,f0,f1,decay,attack=.002,cutoff=0,echo=0,delay=0,
+      sustain=None,release=.12,cutoff_end=None,mod_rate=0.0,mod_depth=0.0):
+ return {"name":name,"shape":shape,"amp":amp,"f0":f0,"f1":f1,"decay":decay,"attack":attack,
+         "cutoff":cutoff,"echo":echo,"delay":delay,"sustain":sustain,"release":release,
+         "cutoffEnd":cutoff_end,"modRate":mod_rate,"modDepth":mod_depth}
 
 RECIPES = {
  "laser":[V("shot-crack","noise_hp",.36,1200,500,.055,.0004,0),V("falling-core","fm",.62,1500,75,.29,.001,0),V("resonant-tail","sine",.2,310,110,.42,.002,0,.22,68)],
@@ -84,7 +87,7 @@ RECIPES = {
  "jump":[V("launch-air","noise_lp",.22,1000,380,.16,.002,1500),V("lift-tone","sine",.28,190,390,.24,.01,0)],
  "land":[V("ground-thud","sine",.82,82,35,.3,.0008,0),V("surface-grit","noise_band",.32,2400,500,.15,.001,0),V("body-resonance","sine",.17,140,85,.48,.003,0,.1,80)],
  "teleport":[V("reverse-swell","noise_lp",.38,300,2400,.72,.2,3500),V("phase-tone","fm",.34,180,970,.58,.05,0,.18,110),V("arrival-snap","noise_hp",.6,6000,1400,.045,.72,0)],
- "portal_open":[V("deep-resonance","sine",.45,58,95,1.5,.25,0,.32,180),V("energy-wind","noise_band",.38,350,1600,1.25,.22,2600,.25,130),V("high-shimmer","metal",.26,820,1320,1.1,.38,7000,.3,210)],
+ "portal_open":[V("deep-resonance","sine",.45,58,95,1.5,.25,0,.32,180,sustain=.12,release=.38,mod_rate=.16,mod_depth=.025),V("energy-wind","noise_band",.38,350,1600,1.25,.22,2600,.25,130,sustain=.1,release=.32,cutoff_end=900,mod_rate=.23,mod_depth=.13),V("high-shimmer","metal",.26,820,1320,1.1,.38,7000,.3,210,sustain=.06,release=.28)],
  "heal":[V("warm-rise","sine",.3,392,784,.8,.04,0,.18,110),V("crystal-notes","metal",.42,784,1568,.72,.16,0,.32,145),V("soft-air","noise_lp",.12,1200,700,.7,.03,1700)],
  "damage":[V("hit-crack","noise_hp",.5,4000,1100,.065,.0003,0),V("dark-body","sine",.64,125,45,.22,.0004,0),V("distortion","square",.18,85,62,.16,.001,800)],
  "death":[V("descending-body","sine",.46,240,42,1.1,.02,0,.2,180),V("dark-air","noise_lp",.22,800,180,.9,.04,900),V("dissonant-tail","metal",.2,330,245,1.2,.2,2100,.3,260)],
@@ -95,10 +98,10 @@ RECIPES = {
  "chest":[V("wooden-creak","noise_band",.26,180,920,.52,.09,1900),V("treasure-chime","metal",.5,880,1320,.72,.4,7000,.28,140),V("lid-thump","sine",.22,110,72,.24,.25,0)],
  "water_splash":[V("splash-body","noise_lp",.52,1100,210,.44,.001,2300,.1,55),V("liquid-resonance","sine",.23,420,180,.62,.002,0,.22,90),V("droplets","metal",.18,1500,900,.48,.04,5200,.25,110)],
  "thunder":[V("thunder-crack","noise_hp",.35,1800,250,.14,.0002,0),V("rolling-rumble","noise_lp",.72,260,32,1.6,.06,600,.22,180),V("sub-roll","sine",.42,48,28,1.8,.03,0,.2,260)],
- "wind":[V("wind-bed","noise_lp",.56,950,190,.95,.12,900,.22,190),V("gust-layer","noise_band",.22,240,900,.65,.24,0)],
+ "wind":[V("wind-bed","noise_lp",.56,950,190,.95,.12,900,.22,190,sustain=.24,release=.42,cutoff_end=260,mod_rate=.19,mod_depth=.12),V("gust-layer","noise_band",.22,240,900,.65,.24,0,sustain=.08,release=.3,mod_rate=.31,mod_depth=.1)],
  "ice":[V("ice-crack","noise_hp",.42,6500,1600,.06,.0002,0),V("crystal-ring","metal",.42,1400,2100,.55,.002,8500,.2,70),V("cold-body","sine",.17,260,120,.3,.001,0)],
- "poison":[V("toxic-bubbles","metal",.26,360,180,.8,.03,1300,.18,130),V("low-fizz","noise_lp",.32,900,220,.95,.08,800),V("bubbles","sine",.16,520,270,.6,.06,0)],
- "monster_growl":[V("throat-body","saw",.46,86,52,.98,.04,420,.12,130),V("formant-grind","fm",.33,185,120,.82,.025,1150),V("breath-noise","noise_lp",.24,1100,300,.66,.02,1000)],
+ "poison":[V("toxic-bubbles","metal",.26,360,180,.8,.03,1300,.18,130,sustain=.08,release=.25,mod_rate=2.7,mod_depth=.08),V("low-fizz","noise_lp",.32,900,220,.95,.08,800,sustain=.12,release=.3,cutoff_end=360),V("bubbles","formant",.16,520,270,.6,.06,0,mod_rate=1.7,mod_depth=.06)],
+ "monster_growl":[V("throat-body","formant",.46,86,52,.98,.04,720,.12,130,sustain=.2,release=.32,cutoff_end=360,mod_rate=4.7,mod_depth=.07),V("formant-grind","fm",.33,185,120,.82,.025,1450,sustain=.08,release=.26,mod_rate=3.1,mod_depth=.05),V("breath-noise","noise_lp",.24,1100,300,.66,.02,1000,sustain=.05,release=.24,cutoff_end=400)],
  "footstep_grass":[V("soft-thump","sine",.48,88,48,.1,.001,0),V("leaf-brush","noise_band",.42,1200,4200,.12,.0005,0)],
  "footstep_gravel":[V("gravel-thump","sine",.55,98,48,.12,.001,0),V("stone-crunch","crackle",.45,3600,850,.18,.0004,6000)],
  "footstep_metal":[V("metal-step","sine",.42,115,75,.16,.001,0),V("metal-ring","metal",.48,740,1120,.48,.002,5200,.18,65)],
@@ -108,14 +111,29 @@ RECIPES = {
 }
 
 def _clamp(v):return max(-1.0,min(1.0,v))
-def _wave(shape,phase,phase2,noise,low,band):
+def _poly_blep(phase,step):
+ if step<=0.0:return 0.0
+ t=(phase/math.tau)%1.0
+ if t<step:
+  x=t/step;return x+x-x*x-1.0
+ if t>1.0-step:
+  x=(t-1.0)/step;return x*x+x+x+1.0
+ return 0.0
+
+def _wave(shape,phase,phase2,noise,low,band,phase_step=0.0):
  s=math.sin(phase)
  if shape=="sine":return s
  if shape=="triangle":return 2/math.pi*math.asin(s)
- if shape=="saw":return 2*(phase/math.tau-math.floor(.5+phase/math.tau))
- if shape=="square":return 1.0 if s>=0 else -1.0
+ if shape=="saw":
+  p=(phase/math.tau)%1.0
+  return 2.0*p-1.0-_poly_blep(phase,phase_step)
+ if shape=="square":
+  p=(phase/math.tau)%1.0
+  base=1.0 if p<.5 else -1.0
+  return base+_poly_blep(phase,phase_step)-_poly_blep(phase+math.pi,phase_step)
  if shape=="fm":return math.sin(phase+2.2*math.sin(phase2))
  if shape=="metal":return .58*s+.27*math.sin(phase*2.756)+.15*math.sin(phase*4.19+.27)
+ if shape=="formant":return .43*s+.34*math.sin(phase*1.91+phase2*.21)+.23*math.sin(phase*2.73-phase2*.13)
  if shape=="noise_lp":return low
  if shape=="noise_hp":return noise-low
  if shape=="noise_band":return band
@@ -126,17 +144,32 @@ def _render_voice(voice,duration,sample_rate,seed,pitch):
  count=round(duration*sample_rate);out=array("f");rng=random.Random(seed)
  phase=0.0;phase2=0.0;low=0.0;low2=0.0
  attack=max(voice["attack"],1/sample_rate);decay=max(voice["decay"],.005)
- cutoff=voice["cutoff"];alpha=1-math.exp(-math.tau*max(cutoff,1)/sample_rate) if cutoff else 1.0
+ cutoff=voice["cutoff"];cutoff_end=voice.get("cutoffEnd")
+ sustain=voice.get("sustain");release=max(.015,float(voice.get("release",.12)))
  for i in range(count):
   t=i/sample_rate;u=i/max(count-1,1)
-  f=voice["f0"]*((max(voice["f1"],1)/max(voice["f0"],1))**u)*pitch
-  phase+=math.tau*f/sample_rate;phase2+=math.tau*(f*1.414+17)/sample_rate
-  n=rng.uniform(-1,1);low+=alpha*(n-low);low2+=alpha*.22*(low-low2);band=low-low2
-  env=(1-math.exp(-t/attack))*math.exp(-t/decay)
-  release=max(.015,min(.18,duration*.18))
-  if t>duration-release:env*=max(0,(duration-t)/release)
-  vib=1+.003*math.sin(math.tau*5.3*t)
-  sample=_wave(voice["shape"],phase*vib,phase2,n,low,band)*voice["amp"]*env
+  f_raw=voice["f0"]*((max(voice["f1"],1)/max(voice["f0"],1))**u)*pitch
+  f=min(f_raw,sample_rate*.45)
+  phase_step=f/sample_rate
+  phase+=math.tau*phase_step;phase2+=math.tau*(f*1.414+17)/sample_rate
+  n=rng.uniform(-1,1)
+  current_cutoff=cutoff if cutoff_end is None else cutoff+(cutoff_end-cutoff)*u
+  alpha=1-math.exp(-math.tau*max(current_cutoff,1)/sample_rate) if current_cutoff else 1.0
+  low+=alpha*(n-low);low2+=alpha*.22*(low-low2);band=low-low2
+  if sustain is None:
+   env=(1-math.exp(-t/attack))*math.exp(-t/decay)
+   old_release=max(.015,min(.18,duration*.18))
+   if t>duration-old_release:env*=max(0,(duration-t)/old_release)
+  else:
+   sustain_level=max(0.0,min(1.0,float(sustain)))
+   if t<attack:env=t/attack
+   elif t<attack+decay:env=1.0-(1.0-sustain_level)*((t-attack)/decay)
+   else:env=sustain_level
+   release_start=max(attack+decay,duration-release)
+   if t>release_start:env*=max(0.0,(duration-t)/max(duration-release_start,1/sample_rate))
+  mod_rate=max(0.0,float(voice.get("modRate",0.0)));mod_depth=max(0.0,float(voice.get("modDepth",0.0)))
+  vib=1.0+mod_depth*math.sin(math.tau*mod_rate*t) if mod_rate and mod_depth else 1.0
+  sample=_wave(voice["shape"],phase*vib,phase2,n,low,band,phase_step)*voice["amp"]*env
   out.append(sample)
  if voice["echo"]>0:
   delay=max(1,round(voice["delay"]*sample_rate/1000));gain=voice["echo"]
@@ -145,10 +178,35 @@ def _render_voice(voice,duration,sample_rate,seed,pitch):
    for i in range(delay*2,len(out)):out[i]+=(out[i-delay*2]*gain*gain*.55)
  return out
 
-def _metrics(samples):
+def _goertzel_energy(samples,sample_rate,frequency):
+ n=min(2048,len(samples))
+ if n<16:return 0.0
+ omega=math.tau*frequency/sample_rate;coefficient=2.0*math.cos(omega);s1=s2=0.0
+ for i in range(n):
+  window=.5-.5*math.cos(math.tau*i/max(n-1,1))
+  value=samples[i]*window+coefficient*s1-s2;s2=s1;s1=value
+ return max(0.0,s1*s1+s2*s2-coefficient*s1*s2)
+
+def _rms(samples):
+ return math.sqrt(sum(x*x for x in samples)/max(1,len(samples)))
+
+def _metrics(samples,sample_rate=44100):
  if not samples:return {"peak":0,"rms":0,"dcOffset":0,"crestFactor":0,"clippedSamples":0}
- peak=max(abs(x) for x in samples);rms=math.sqrt(sum(x*x for x in samples)/len(samples));dc=sum(samples)/len(samples)
- return {"peak":round(peak,6),"rms":round(rms,6),"dcOffset":round(dc,7),"crestFactor":round(peak/max(rms,1e-9),4),"clippedSamples":sum(1 for x in samples if abs(x)>=.999)}
+ peak=max(abs(x) for x in samples);rms=_rms(samples);dc=sum(samples)/len(samples)
+ zc=sum(1 for a,b in zip(samples,samples[1:]) if (a<0)!=(b<0))/max(1,len(samples)-1)
+ silence_threshold=max(peak*.001,1e-5);first=next((i for i,x in enumerate(samples) if abs(x)>silence_threshold),len(samples))
+ last=next((i for i in range(len(samples)-1,-1,-1) if abs(samples[i])>silence_threshold),-1)
+ third=max(1,len(samples)//3);attack_rms=_rms(samples[:third]);body_rms=_rms(samples[third:2*third]);tail_rms=_rms(samples[2*third:])
+ bands={str(freq):round(_goertzel_energy(samples,sample_rate,freq),3) for freq in (80,250,1000,4000,8000) if freq<sample_rate/2}
+ band_total=sum(bands.values()) or 1.0
+ band_share={k:round(v/band_total,4) for k,v in bands.items()}
+ db=lambda x:round(20*math.log10(max(x,1e-12)),2)
+ return {"peak":round(peak,6),"rms":round(rms,6),"peakDbfs":db(peak),"rmsDbfs":db(rms),
+         "dcOffset":round(dc,7),"crestFactor":round(peak/max(rms,1e-9),4),
+         "zeroCrossingRate":round(zc,5),"silenceRatio":round(sum(1 for x in samples if abs(x)<=silence_threshold)/len(samples),5),
+         "leadingSilenceMs":round(first/sample_rate*1000,2),"trailingSilenceMs":round((len(samples)-1-last)/sample_rate*1000,2),
+         "attackRms":round(attack_rms,6),"bodyRms":round(body_rms,6),"tailRms":round(tail_rms,6),
+         "bandEnergyShare":band_share,"clippedSamples":sum(1 for x in samples if abs(x)>=.999)}
 
 def _pcm(samples,volume):
  # Apply volume before a gentle tanh safety limiter. Lower volume is never normalized up.
@@ -157,7 +215,7 @@ def _pcm(samples,volume):
  for i,x in enumerate(values):
   value=max(-32768,min(32767,round(x*32767)))
   buf[i*2:i*2+2]=value.to_bytes(2,"little",signed=True)
- return bytes(buf),values
+ return bytes(buf),values,(max((abs(x*volume) for x in samples),default=0.0))
 
 def _engine_profiles():
  return {
@@ -183,19 +241,20 @@ def _synthesize(preset,duration,sample_rate,seed,volume,pitch):
   stems[voice["name"]]=samples
   if not mix:mix=array("f",[0.0])*count
   for j,s in enumerate(samples):mix[j]+=s
- pcm,limited=_pcm(mix,volume);mix_metrics=_metrics(limited)
+ pcm,limited,pre_limiter_peak=_pcm(mix,volume);mix_metrics=_metrics(limited,sample_rate)
  stem_meta={}
  stem_pcm={}
  for name,samples in stems.items():
-  data,limited_stem=_pcm(samples,volume);stem_pcm[name]=data;stem_meta[name]=_metrics(limited_stem)
+  data,limited_stem,stem_pre_peak=_pcm(samples,volume);stem_pcm[name]=data;stem_meta[name]=_metrics(limited_stem,sample_rate);stem_meta[name]["preLimiterPeak"]=round(stem_pre_peak,6)
  meta={"schemaVersion":2,"studio":"sculta-sfx","preset":preset,"description":PRESETS[preset],
   "format":"WAV PCM signed 16-bit little-endian","channels":1,"sampleRate":sample_rate,"durationSeconds":count/sample_rate,
-  "frames":count,"pitch":pitch,"volume":volume,"seed":seed,"mix":mix_metrics,"layers":stem_meta,
+  "frames":count,"pitch":pitch,"volume":volume,"seed":seed,"mix":mix_metrics,"nyquistLimitedVoices":sum(1 for voice in RECIPES[preset] if max(voice["f0"],voice["f1"])*pitch>sample_rate*.45),"oscillatorBandlimiting":"polyBLEP for saw/square; frequency capped at 0.45× sample rate","layerRecipes":[{k:v for k,v in voice.items()} for voice in RECIPES[preset]],"preLimiterPeak":round(pre_limiter_peak,6),"limiterReductionDb":round(20*math.log10(max(mix_metrics["peak"],1e-9)/max(pre_limiter_peak,1e-9)),3),"layers":stem_meta,
   "quality":{"status":"pass" if mix_metrics["peak"]<.999 and abs(mix_metrics["dcOffset"])<.02 and mix_metrics["rms"]>.003 else "review",
              "checks":["peak below digital full scale","DC offset below 0.02","RMS above -50 dBFS"],
              "warnings":[] if mix_metrics["rms"]>.003 else ["very quiet signal; inspect source envelope"],
              "listeningRequired":True},
-  "notes":["Mono output is intentional for 3D positional effects; let the target engine spatialize it.",
+  "synthesis":{"oscillators":["sine","triangle","saw","square","FM","inharmonic partial stack","formant-like stack"],"noise":["low-pass","high-pass","band-pass-like","crackle"],"envelopes":"legacy exponential plus optional ADSR sustain/release","filtering":"optional time-swept one-pole noise filter","modulation":"optional low-rate amplitude/pitch wobble"},
+   "notes":["Mono output is intentional for 3D positional effects; let the target engine spatialize it.",
            "Separate layer stems are provided so transient, body and tail can be remixed independently.",
            "Procedural synthesis only: this is not recorded Foley, voice or music. Audition before shipping."]}
  return pcm,meta,stem_pcm

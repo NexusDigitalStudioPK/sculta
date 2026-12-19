@@ -1,49 +1,51 @@
 # Sculta VFX Studio
 
-The VFX Studio creates effect-specific transparent RGBA flipbooks and engine-integration metadata. It is an offline CPU texture renderer, not a realtime GPU particle simulator.
+Sculta VFX creates deterministic, offline CPU flipbooks and portable engine hand-off metadata. It is an authoring renderer, not a realtime GPU particle system or a physical fluid solver.
 
 ## Quickstart
 
-    python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 24 --resolution 128 --columns 4 --fps 24 --seed 7 --engine roblox --tint 255,170,95 --output-dir output/vfx/explosion
+    python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 24 --resolution 128 --columns 4 --fps 24 --seed 7 --engine roblox --tint 255,170,95 --output-dir output/vfx/explosion/seed-7
 
-## Presets
+Generate two more hero variants by changing only the seed. Keep all other settings fixed while comparing.
 
-Combat/destruction: explosion, impact, shockwave, spark, muzzle_flash, dust.
+## Preset families
 
-Nature/atmosphere: fire, smoke, water_splash, poison.
+- Combat/destruction: explosion, impact, shockwave, spark, muzzle_flash, dust.
+- Nature/atmosphere: fire, smoke, water_splash, poison.
+- Magic/energy: energy, magic, portal, lightning, shield, heal.
+- Movement: projectile_trail, ice_burst.
 
-Magic/energy: energy, magic, portal, lightning, shield, heal.
+The procedural render paths are now differentiated: fire and smoke/dust/poison use coherent multi-scale density fields; lightning has stable seeded topology with continuous motion; magic/portal strands use cyclic phase motion; the other categories use event-specific layered primitives. This is still a 2D CPU flipbook approximation, not fluid simulation.
 
-Movement: projectile_trail, ice_burst.
+## Outputs
 
-## Real outputs
+- Transparent straight-alpha RGBA flipbook PNG with frame gutters.
+- effect.json with grid, timing, blend, playback, emitter defaults and platform guidance.
+- quality_report.json with per-frame visible coverage, bounds, edge coverage and temporal motion metrics.
+- preview.html for playback/frame scrubbing.
+- EffectConfig.lua Roblox configuration scaffold when requested (replace placeholder texture ID).
 
-- Preset flipbook PNG with straight RGBA transparency.
-- effect.json with playback, grid, blending, emitter defaults and platform integration profiles.
-- quality_report.json with per-frame visible coverage, alpha bounds and frame-change data.
-- preview.html for playback and frame scrubbing.
-- EffectConfig.lua when the selected engine is Roblox (placeholder texture ID must be replaced).
+## Composition rules
 
-## Layer design
+Build independent layer roles and timing. Heavy impact: brief contact flash, thin fast shockwave, broad slow dust, small fast debris. Lightning: main bolt, stable branch hierarchy and ground response. Water: crown, droplets and surface ripple. Smoke: coherent billowing plume with varied scale. A projectile trail is directional and one-shot; do not flag it as a loop.
 
-A recognizable event uses different layer roles and timing. For a heavy hit, use a very brief contact flash, a thin fast shockwave, broad slow dust and small fast debris. For a lightning strike, combine the main bolt, branches and a ground response. For water, separate the crown, droplets and surface ripple. Do not use one orange explosion sheet for unrelated effects.
+## Quality gate
 
-## Quality and engine integration
+Read every warning. Inspect PNG and preview on both bright and dark backgrounds and at thumbnail scale. Check silhouette, direction, negative space, loop seam, frame-to-frame continuity, alpha fringe, edge clipping and atlas gutters. Numeric coverage is not an aesthetic score.
 
-Roblox flipbook playback has one special timing rule: OneShot mode derives the per-frame speed from particle Lifetime and ignores FlipbookFramerate. The Roblox scaffold therefore sets particle lifetime to frames / effective FPS for one-shot presets (looping presets retain the emitter lifetime range). Roblox caps FlipbookFramerate at 30 FPS. The exported atlas includes per-frame transparent gutters to reduce texture-frame bleed under filtering; always inspect the imported result in Studio.
+The renderer now reports edge coverage, frame delta and loop-seam difference. Only cyclic presets (energy, magic, portal and shield) are marked loopable. A visual inspection is still required for every final output.
 
+## Engine hand-off
 
-Generate multiple seeds for hero effects. Open preview.html and inspect the PNG on both dark and bright backgrounds. Read quality_report.json, but remember its coverage metrics are not an aesthetic score. Investigate every review warning and reject unreadable, clipped or flickering results.
+Profiles target Roblox ParticleEmitter flipbooks, Unity Texture Sheet Animation, Unreal Niagara sprite flipbooks, Godot GPUParticles2D and web Canvas2D/WebGL. They are mappings, not native project files. Verify material/shader blend, atlas UVs, scale, playback and overdraw in the actual target engine.
 
-Target engine profiles are supplied for Roblox ParticleEmitter flipbooks, Unity Texture Sheet Animation, Unreal Niagara sprite flipbooks, Godot GPUParticles2D and web Canvas2D/WebGL. These profiles are mapping guidance, not native engine projects. Blend settings in the manifest must match the actual material/shader.
+Roblox OneShot timing derives frame speed from ParticleEmitter Lifetime rather than FlipbookFramerate; inspect the generated scaffold and actual Roblox documentation before changing playback assumptions.
 
-## Safety and limits
+## Safety and limitations
 
-- Maximum 64 frames, 512 pixels per tile and 32 megapixels per sheet.
-- The CPU generator creates atlas textures; it does not simulate real particle physics, collisions, lighting or volumetric fluids.
+- Maximum 64 frames, 512 pixels per tile, and 32 megapixels per sheet.
+- The renderer does not simulate physics, collisions, lighting, volumetrics or GPU particle behaviour.
 - Engine profiles do not create native prefabs, Niagara systems, scenes or Roblox places.
-- A report marked pass only means the simple automated frame checks passed. A person/agent must still inspect the preview before final approval.
+- A QA pass is only a numerical gate. Human inspection and in-engine validation are separate approvals.
 
-Official Roblox reference: https://create.roblox.com/docs/reference/engine/classes/ParticleEmitter and https://create.roblox.com/docs/effects/particle-emitters.
-
-For complete event bundles, start with the event recipes in studios/templates and the Creative Studio.
+For coordinated event bundles, use studios/templates, the Effects Director skill and Creative Studio.

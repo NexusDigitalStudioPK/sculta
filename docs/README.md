@@ -86,6 +86,6 @@ Historical phase reports and verification records remain at their original paths
 - [Autoresearch Hill-Climb Log](AUTORESEARCH_HILLCLIMB.md)
 - [Interactive HTML Showcase (`docs/showcase.html`)](showcase.html)
 
-## Effects Director skill
+## Effects Director skill\n\n- [VFX/SFX quality standard](effects-quality-standard.md): art-direction, temporal coherence, sound layering, QA gates and research references.\n- [Effects Template Forge skill](../skills/sculta-effects-template-forge/SKILL.md): create and validate event templates.\n- [VFX/SFX review skill](../skills/sculta-vfx-sfx-review/SKILL.md): inspect PNG atlases, audio telemetry and revisions.
 
 See skills/sculta-effects-director/SKILL.md for cross-studio art direction and visual/audio review gates.

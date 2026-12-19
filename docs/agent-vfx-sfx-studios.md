@@ -1,6 +1,6 @@
 # Agent Runbook: Sculta VFX Studio and SFX Studio
 
-Use these studios when a game needs actual VFX texture/audio files, not just a description. For an event that also needs a model, start with the unified Creative Studio and a curated event template.
+Use these studios when a game needs actual VFX texture/audio files, not just a description. Read docs/effects-quality-standard.md before generating or approving assets. For an event that also needs a model, start with the unified Creative Studio and a curated event template.
 
 ## 1. Diagnose the existing quality problem
 
@@ -10,9 +10,9 @@ Avoid a generic one-preset-for-everything workflow. A recognisable game event ha
 - distinct layer roles and onset timing;
 - an engine-specific blend, playback, attenuation and concurrency setup.
 
-The VFX renderer now uses different procedural drawing paths for fire, explosion/impact, smoke/dust/poison, energy/shield, magic/portal/heal, lightning, sparks, water, ice and projectile trails. This is still a CPU flipbook renderer, not a GPU simulation.
+The effect-specific VFX renderer has dedicated procedural composition paths for fire, smoke/dust/poison, lightning, magic/portal, energy/shield, water, ice and impact families. Fire/smoke/poison use deterministic multi-scale density fields; lightning retains a stable seed topology across frames; cyclic strands use periodic phase motion. QA now reports edge coverage, bounding boxes, frame deltas and loop seams. This remains an offline CPU flipbook renderer, not a GPU fluid/particle simulation. The universal VFX MCP additionally supports soft discs, directional streaks, diamonds, rings and shards as particle shapes.
 
-The SFX synth now uses multi-voice recipes with independent envelopes, frequency sweeps, filtered noise, inharmonic partials and optional delays. It exports separate WAV stems. This is still procedural synthesis, not recorded Foley or music.
+The SFX synth now uses multi-voice recipes with independent exponential or ADSR envelopes, frequency/filter sweeps, filtered noise, formant-like and inharmonic partials, modulation and polyBLEP band-limited saw/square oscillators. It exports separate WAV stems and reports richer spectral/temporal signal telemetry. The universal recipe MCP can also export per-layer stems. This is still procedural synthesis, not recorded Foley or music.
 
 ## 2. VFX Studio
 
@@ -29,7 +29,7 @@ Presets:
 Outputs:
 - Transparent straight-alpha RGBA flipbook PNG.
 - effect.json with frame grid, loop, blend, emitter suggestions and profiles for Roblox, Unity, Unreal, Godot and web.
-- quality_report.json with sampled coverage, alpha bounds and frame changes.
+- quality_report.json with per-frame coverage, bounding boxes, edge coverage, frame deltas and loop-seam difference.
 - preview.html with frame playback/scrubbing.
 - EffectConfig.lua Roblox configuration scaffold with placeholder texture ID.
 
@@ -67,7 +67,7 @@ Use transient for the exact attack, body for weight, texture for material and ta
 
 ### SFX review gate
 
-Read signal metrics, then actually audition the master and important stems. Listen for attack, body weight, material, tail, clipping, clicks and masking. Signal metrics do not prove sonic quality. If playback is unavailable, mark audition not performed. Do not call synthesized results professional Foley, recorded ambience or music.
+Read signal metrics, then actually audition the master and important stems. Listen for attack, body weight, material, tail, clipping, clicks and masking. Signal metrics do not prove sonic quality. If playback is unavailable, mark audition not performed. Use review MCP compare_audio for telemetry comparisons, but still audition both versions at matched level. Do not call synthesized results professional Foley, recorded ambience or music.
 
 ## 4. Reusable event templates
 
@@ -77,7 +77,7 @@ Browse recipes:
     python3 -m studios.template_catalog show heavy-impact
     python3 -m studios.template_catalog copy heavy-impact --output event.json
 
-Fourteen templates cover heavy-impact, fireball, sword-slash, lightning-strike, teleport, shield-block, healing-pulse, water-splash, treasure-pickup, muzzle-flash, ice-burst, poison-cloud, boss-death and footstep-pack.
+The catalogue now contains 34 templates across combat, magic, elemental, movement, reward and ambience events. New recipes include charged-heavy-slam, void-rift, crystal-shatter, fire-breath, earthquake, arcane-parry, rare-loot-drop, dash-afterimage, boss-phase-transition, lightning-chain, poison-spit, ice-spell-cast, shield-break, underwater-bubbles, weapon-ricochet, charged-fireball, monster-roar, heal-resurrection, stealth-cloak and ambient-campfire.
 
 Build without preparing a JSON file:
 
@@ -106,7 +106,11 @@ Official references:
 - Godot AudioStreamPlayer3D: https://docs.godotengine.org/en/stable/classes/class_audiostreamplayer3d.html
 - Web Audio PannerNode: https://developer.mozilla.org/en-US/docs/Web/API/PannerNode
 
-## 6. Unified Creative Studio
+## 6. Research-informed quality standard
+
+Use docs/effects-quality-standard.md as the acceptance contract. It links current VFX turbulence/temporal-coherence and procedural-audio research. Do not claim the CPU renderer implements a published physical simulation; it borrows design principles and remains an approximation.
+
+## 7. Unified Creative Studio
 
 The Creative Studio builds a model source/export, VFX layers, SFX masters/stems and a shared event_manifest.json. Geometry status must be handled honestly: generated requires a non-empty GLB receipt; source_only means only the script is present.
 

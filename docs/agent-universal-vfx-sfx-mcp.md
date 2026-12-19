@@ -1,0 +1,65 @@
+# Universal VFX and SFX MCP Studios
+
+Sculta exposes two dependency-free, headless stdio MCP servers for engine-neutral effect recipes. They complement the effect-specific preset CLI and remain outside the Rust geometry kernel.
+
+## Install and connect
+
+Requires Python 3.10+. From the repository root:
+
+    python -m pip install .
+
+MCP config:
+
+    {
+      "mcpServers": {
+        "sculta-vfx": { "command": "sculta-vfx-mcp" },
+        "sculta-sfx": { "command": "sculta-sfx-mcp" }
+      }
+    }
+
+A combined zipapp is available:
+
+    python scripts/build_universal_studios_zipapp.py
+    python dist/sculta-studios.pyz vfx
+    python dist/sculta-studios.pyz sfx
+
+The zipapp is a Python archive, not a native executable. Set SCULTA_STUDIOS_OUTPUT to a writable root (default ./sculta-output). Server paths are confined to this directory.
+
+## Architecture and tool contract
+
+Both servers expose eval, inspect, tx and export. Explicit project_id/checkpoint_id handles make transactions independent of hidden client state.
+
+| Tool | VFX | SFX |
+|---|---|---|
+| eval | Validate/simulate recipe; return project_id, seed and frame QA | Validate/synthesize recipe; return project_id and audio diagnostics |
+| inspect | Recipe quality, PNG dimensions/alpha metadata | Recipe or WAV/OGG signal metrics |
+| tx | checkpoint, rollback, commit, reset | checkpoint, rollback, commit, reset |
+| export | Flipbook, JSON, four-view preview, optional adapter | Mix WAV, JSON, optional OGG and per-layer stems |
+
+Source of truth: effect.json for VFX, sound.json for SFX.
+
+## Universal VFX recipe
+
+Schema: sculta.vfx/1. Defines duration/FPS/frame count/resolution/grid; emitter rate, burst, lifetime, shape, position, spawn radius, velocity range, acceleration and drag; plus blend mode and normalized size/RGBA curves.
+
+The appearance particleShape can be soft_disc, streak, diamond, ring or shard. Stretch controls directional elongation. Use a coherent motion direction and distinct material shape. The renderer is a deterministic CPU sprite/flipbook renderer; it does not implement fluid dynamics, collision physics or GPU particles.
+
+Exports include straight-alpha RGBA flipbook PNG, four-view preview, effect.json and optional starter adapters for Roblox, Godot, Unity, Unreal and Three.js. These adapters map only a subset of the recipe and do not create native project assets.
+
+Example recipe: ../examples/universal-studios/vfx/energy-burst.json.
+
+## Universal SFX recipe
+
+Schema: sculta.sfx/1. Each of 1–8 layers can define sine/triangle/square/saw oscillator, linear/exponential pitch sweep, gain, ADSR envelope, white/pink noise and low/high-pass filter. Optional cutoffEnd animates filter cutoff over the event.
+
+Saw/square use polyBLEP edge correction; frequency is capped at 0.45 times sample rate. The renderer applies a safety limiter and reports peak/RMS, DC offset, zero-crossing rate, silence ratio, band-energy distribution and limiter/pre-limiter values.
+
+Default exports include mono signed 16-bit PCM WAV and sound.json. Add the stems export format to write one true WAV per named recipe layer. Optional OGG Vorbis requires FFmpeg with libvorbis.
+
+These are procedural game sounds, not recorded Foley, voices or music. Numeric telemetry is not subjective listening approval.
+
+Example recipe: ../examples/universal-studios/sfx/heavy-impact.json.
+
+## Mandatory review
+
+Use docs/effects-quality-standard.md and the sculta-vfx-sfx-review skill. Inspect every VFX preview/atlas with the review MCP inspect_texture, review temporal/edge QA, inspect SFX telemetry and audition master/stems at matched level. An automated pass does not certify art or sound. Profiles/adapters are integration guidance; verify actual material, playback, attenuation, concurrency and performance in the target engine.

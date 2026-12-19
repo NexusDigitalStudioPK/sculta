@@ -1,4 +1,4 @@
-# Sculta Creative Studio: Unified 3D + VFX + SFX Pipeline
+# Sculta Creative Studio: Unified 3D + VFX + SFX Pipeline\n\nRead docs/effects-quality-standard.md and the dedicated VFX/SFX/Review skills before generation or approval.
 
 Use one event brief to coordinate the model, VFX and SFX for a gameplay event. All assets share one event ID and are recorded in event_manifest.json with relative paths, byte counts and SHA-256 hashes.
 
@@ -12,7 +12,7 @@ Or copy and customize a brief:
     python3 -m studios.template_catalog copy heavy-impact --output /tmp/my-event.json
     python3 -m studios.creative_studio --brief /tmp/my-event.json --output-dir output/my-event
 
-Fourteen templates are included. They contain multiple VFX/SFX layers and a minimal geometry placeholder; replace it with the actual model source.
+Thirty-four templates are included. They contain multiple VFX/SFX layers and a minimal geometry placeholder; replace it with the actual model source.
 
 ## What the runner generates
 

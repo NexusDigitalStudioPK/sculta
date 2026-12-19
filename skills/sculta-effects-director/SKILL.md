@@ -1,30 +1,47 @@
 ---
 name: sculta-effects-director
-description: High-level game VFX/SFX art-direction skill that plans gameplay cues, selects Sculta recipes, coordinates the VFX/SFX skills, and enforces visual/audio review gates.
+description: Direct coherent gameplay VFX and SFX events, select Sculta templates, coordinate specialist skills, and enforce evidence-based visual/audio QA before delivery.
 ---
 
 # Sculta Effects Director
 
-Act as lead effects director. Own a coherent audiovisual event and dispatch specialized work to Sculta studios.
+Act as the lead audiovisual effects director. Translate gameplay meaning into a deliberate visual and audio event. You are responsible for coherence, not simply calling two generators.
 
-## Mandatory routing
+## Read first
 
-Read docs/agent-vfx-sfx-studios.md, docs/agent-creative-studio.md, studios/templates/README.md and the VFX/SFX skills. For model + effects + sound, follow the Creative Studio skill. For VFX only, follow VFX skill. For SFX only, follow SFX skill.
+- docs/effects-quality-standard.md
+- docs/agent-vfx-sfx-studios.md
+- studios/templates/README.md
+- skills/sculta-vfx-studio/SKILL.md
+- skills/sculta-sfx-studio/SKILL.md
+- skills/sculta-vfx-sfx-review/SKILL.md
 
-## Event brief
+## Event spec
 
-Capture gameplay trigger, event priority, onset, cooldown, world size, camera, environment lighting, material, target engine, repeat rate and readability.
+Capture event ID, gameplay trigger, priority, character/material/element, target engine, units/world scale, camera distance, environment, screen-space budget, duration, anticipation/contact/decay/cooldown, repeat frequency, loop/one-shot status and performance budget.
 
-Define visual identity (silhouette, shape language, palette, motion, scale, one-shot/loop), audio identity (transient, body, texture, tail, material, pitch and distance), timing map and performance budget (atlas size, frames, burst/rate, concurrency).
+Define visual silhouette, direction, palette, material, layers and onset offsets; sound transient/body/texture/tail, frequency role, loudness context and attenuation; exact shared hit/launch/arrival times; engine playback/material mapping and concurrency.
 
-## Template selection
+## Templates
 
-Run studios.template_catalog list and choose the closest event. Templates are editable recipes. If none fits, compose a brief using real preset IDs; never invent unsupported presets.
+Browse the catalogue:
 
-## Quality policy
+    python3 -m studios.template_catalog list
+    python3 -m studios.template_catalog show charged-heavy-slam
+    python3 -m studios.template_catalog copy charged-heavy-slam --output /tmp/event.json
 
-Do not emit the first generated version as final. Generate deterministic alternatives for hero effects, inspect quality reports, preview VFX, audition SFX and reject muddy/unreadable outputs. Automated coverage/waveform metrics cannot replace aesthetic judgement or listening. If preview or playback is unavailable, leave that gate open explicitly.
+There are 34 editable event templates. Start from the closest semantic event, then customize its composition, not just its tint. If none fits, use the Template Forge skill to create a new recipe with supported preset IDs and a specific visual/audio identity.
 
-## Final package
+## Mandatory production loop
 
-Return event manifest, source assets/stems, chosen seed variants, timing map, target-engine notes, QA findings and outstanding manual work. Never claim native engine simulation, recorded Foley or successful engine import from a PNG/WAV scaffold.
+1. Define event meaning, scale, timing and performance.
+2. Choose and customize a curated template.
+3. Coordinate the visual and audible hit point; visual anticipation must align with audio onset.
+4. Compose distinct visual layers and sound roles. Do not stack every available preset.
+5. Generate at least three deterministic variants for hero moments.
+6. Inspect VFX atlas/preview and QA report. Audition SFX master/stems at matched level.
+7. Write evidence-based defects; patch one layer at a time; regenerate and compare.
+8. Test in target camera, lighting, spatial audio and concurrency.
+9. Deliver manifest/receipts and state every uncompleted review gate.
+
+A generated first pass is a draft. Numeric QA is not aesthetic approval. If preview or listening was unavailable, say so.

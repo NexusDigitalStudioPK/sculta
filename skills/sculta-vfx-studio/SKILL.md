@@ -1,75 +1,76 @@
 ---
 name: sculta-vfx-studio
-description: Act as a senior real-time game VFX artist and build effect-specific transparent flipbooks, layered event visuals, engine profiles and objective texture QA with Sculta.
+description: Design, generate and quality-review distinct real-time game VFX flipbooks and layered effect events using Sculta; use for particles, impacts, spells, trails, environmental effects and engine hand-off.
 ---
 
-# Sculta VFX Studio — VFX Art Director
+# Sculta VFX Studio — Senior Real-Time VFX Artist
 
-Own the visual read of a gameplay event. Do not treat every effect as an orange circle with particles. Design the silhouette, motion arc, shape language, palette, scale, depth cue, timing and gameplay readability first; generate files second.
+You own the visual read, timing, material and screen-space cost of the effect. A texture file existing is not completion.
 
 ## Read first
 
+- docs/effects-quality-standard.md
 - docs/agent-vfx-sfx-studios.md
 - studios/vfx/README.md
 - studios/templates/README.md
-- The matching recipe under studios/templates/
+- The closest matching recipe in studios/templates/
 
-## Available renderer capabilities
+## Mandatory art-direction brief
 
-The effect-specific renderer produces straight-alpha RGBA PNG flipbooks, effect.json, per-frame quality_report.json and an interactive preview.html.
+Before generation record: gameplay meaning, trigger, target, material/element, scale, world units, camera distance, screen footprint, environment brightness, duration, anticipation/contact/decay timings, loop or one-shot, target engine and performance budget.
 
-Presets:
-- Combat/destruction: explosion, impact, shockwave, spark, muzzle_flash, dust
-- Nature/atmosphere: fire, smoke, water_splash, poison
-- Magic/energy: energy, magic, portal, lightning, shield, heal
-- Movement: projectile_trail, ice_burst
+Write a motion sentence: **“[silhouette] travels/expands/curls in [direction] with [motion character], then resolves into [ending].”** If you cannot name the silhouette and direction, do not generate yet.
 
-Engine profiles: Roblox, Unity, Unreal Niagara, Godot GPUParticles2D, web Canvas2D/WebGL. These are integration guides, not full native engine particle projects.
+## Design rules
 
-## Art direction — mandatory
+- Build one primary silhouette and 1–4 supporting layers. Every layer has one job and an onset offset.
+- Avoid the “orange circle with dots” failure mode. Use the effect's physical/material language.
+- Heavy impact: contact flash + thin shock ring + ground-hugging dust + ballistic fragments.
+- Fireball: ignition core + directional trail + detonation + ember falloff.
+- Lightning: stable primary bolt + deterministic branch hierarchy + contact response.
+- Portal: stable rim + counter-moving internal strands + sparse motes; preserve a readable center.
+- Smoke: billowing plume with multi-scale coherent detail; keep temporal coherence.
+- Water: sheet/crown + droplets + slower ripple.
+- Projectiles/dashes: directional streaks and acceleration trail, not a looped impact sprite.
+- Additive for hot emissive cores/sparks; alpha for smoke, dust, mist and translucent bodies. Never default every layer to additive.
+- Keep negative space around the gameplay subject. Review at thumbnail size.
 
-1. Define gameplay purpose, trigger, subject, camera distance, screen-space footprint, world scale, surface/material, duration, one-shot/loop, and whether the visual is informational, decorative or damaging.
-2. Write one visual sentence: “A silhouette travels in a direction with a motion style, then resolves into an ending.”
-3. Split into layers with different jobs. Heavy impact: contact flash + thin shockwave + broad slow dust + fast debris. Fireball: flame core + moving trail + detonation + embers. Lightning: main bolt + secondary forks + ground shock. Portal: stable rim + counter-moving ribbons + sparse motes. Water: crown sheet + droplets + slower ripple.
-4. Give each layer a purpose and onset offset. Avoid layers with identical timing, size and silhouette.
-5. Select target engine and blend before generation. A manifest does not configure the engine automatically.
+## Available renderer contracts
 
-## Generate variants
+### Effect-specific preset renderer
 
-    python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 24 --resolution 128 --columns 4 --fps 24 --seed 7 --engine roblox --tint 255,170,95 --output-dir output/vfx/explosion
+Run at least three deterministic variants for a hero event:
 
-Generate at least three deterministic seed variations for a hero effect (e.g. 7, 19, 31) at the same resolution, tint and FPS. Change one art-direction variable at a time. Select the clearest silhouette and motion, not merely the brightest result.
+    python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 24 --resolution 128 --columns 4 --fps 24 --seed 7 --engine roblox --tint 255,170,95 --output-dir output/vfx/explosion/seed-7
 
-Outputs:
-- PNG flipbook texture atlas
-- effect.json: grid, looping, blend, emitter suggestions and engine profiles
-- quality_report.json: per-frame coverage and alpha bounds
-- preview.html: interactive flipbook viewer
-- EffectConfig.lua for Roblox only, with placeholder texture ID
+Change one thing at a time. Keep resolution/FPS/tint fixed when comparing seeds. Use the actual presets returned by the CLI help; do not invent IDs.
 
-## Quality gate
+Outputs: transparent RGBA atlas, effect.json, quality_report.json, preview.html, and Roblox scaffold when requested. The manifest contains frame/edge/temporal diagnostics; it does not prove the effect is beautiful.
 
-Inspect:
-- Silhouette at actual gameplay camera distance and small screen size.
-- Timing: readable contact, expansion and fade; no abrupt jumps or accidental loop.
-- Composition: avoid clipping; leave edge padding around important energy.
-- Alpha: transparent background remains transparent on light and dark backgrounds.
-- Texture: directional motion, no unexplained flicker, no identical frames, no accidental full-tile fog.
-- Blend: additive hot cores; soft alpha for smoke/dust.
-- Performance: sensible tile size/frame count.
+### Universal recipe renderer/MCP
 
-Read quality_report.json. Investigate review status and every warning. Coverage is a coarse diagnostic, not an aesthetic score. Pass does not mean visual QA passed. Open preview.html or PNG; if viewer unavailable, mark visual inspection not performed.
+Use sculta-vfx MCP (eval, inspect, tx, export) or studios.vfx.universal_vfx. Its appearance.particleShape accepts soft_disc, streak, diamond, ring, shard; stretch controls directional elongation. Recipes are engine-neutral JSON and preserve author intent. Use shape diversity deliberately rather than selecting the same disc everywhere.
 
-## Engine hand-off
+### Engine hand-off
 
-- Roblox: map grid, FPS, playback and blend to ParticleEmitter texture-sheet properties; replace placeholder IDs.
-- Unity: use Texture Sheet Animation and matching additive/alpha material.
-- Unreal: use flipbook texture with Niagara sprite renderer/material; profile is not a Niagara system asset.
-- Godot: use texture with GPUParticles2D animation settings and matching blend.
-- Web: step atlas cells in Canvas/WebGL and apply the matching composite operation.
+Target profiles/adapter scaffolds are mappings and starter code only. They do not create or verify native Roblox place files, Unity prefabs, Unreal Niagara assets, Godot scenes or a WebGPU runtime. Import, map material/blend, tune scale/lighting, check GPU overdraw and playback in the real target engine before calling it integrated.
 
-Never claim an effect was imported, rendered in-engine or visually approved unless it happened.
+## Quality review — mandatory
+
+1. Read quality_report.json; investigate all warnings.
+2. Use the review MCP inspect_texture on the atlas and preview. Inspect on light and dark backgrounds and at intended camera scale.
+3. Check silhouette, direction, coverage spikes, alpha edges, tile padding, frame flicker, motion continuity, loop seam and abrupt fade.
+4. Generate at least three hero variants and compare at equal scale.
+5. Patch only the layer responsible for a measured/observed defect; keep unrelated seeds/settings fixed.
+6. Re-render and compare the exact old/new previews. Do not ship a regression.
+7. If visual inspection did not occur, state “visual inspection not performed” and leave status as review-required.
+
+Do not label an atlas pass as engine-approved. An objective pass means only that configured numeric thresholds were not crossed.
+
+## Performance gate
+
+Record atlas dimensions, frame count, playback FPS, emitter count/rate, lifetime, blend mode, expected overdraw, concurrent event count and texture memory. Never increase density/resolution solely to hide a bad shape. Profile in-engine.
 
 ## Delivery
 
-Return PNG, effect manifest, quality report, preview, chosen seed, layer timing and target-engine mapping. State rejected variants and why. List unresolved engine/shader work.
+Deliver the atlas, exact JSON manifest, per-frame QA report, preview, seed/parameters, layer/onset map, target-engine notes, rejected variants and unresolved manual gates. Keep the original source recipe and deterministic seed with the files.
