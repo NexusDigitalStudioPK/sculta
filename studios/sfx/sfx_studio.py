@@ -1,176 +1,235 @@
 #!/usr/bin/env python3
-"""Create deterministic procedural game sound effects as PCM WAV files.
+"""Layered procedural game-audio synthesis for Sculta (standard library only).
 
-Standard-library only. The synth creates editable game-audio starting assets;
-it is not a substitute for recorded Foley, voice, or music.
+Outputs a mono 16-bit WAV for clean 3D engine spatialization plus separate
+layer stems, recipe metadata and objective signal QA. It is not recorded Foley.
 """
 from __future__ import annotations
-
-import argparse
-import json
-import math
-import random
-import wave
+import argparse, json, math, random, wave
 from array import array
 from pathlib import Path
 from typing import Iterable
 
 PRESETS = {
-    "laser": "Falling electronic zap with a sharp attack.",
-    "explosion": "Low-frequency blast, decaying filtered noise and rumble.",
-    "impact": "Short punchy hit with a transient click and low body.",
-    "whoosh": "Fast filtered-noise sweep for movement or transitions.",
-    "magic": "Layered shimmering tones with gentle vibrato.",
-    "powerup": "Rising harmonic sweep for a charge or upgrade.",
-    "pickup": "Bright two-tone confirmation chime.",
-    "footstep": "Compact low thump with a soft noisy contact.",
-    "electric": "Gated electrical buzz with a crackling noise layer.",
+ "laser":"Fast pitch-swept electronic shot with a bright crack and resonant tail.",
+ "explosion":"Sub impact, filtered blast noise, debris and low-frequency decay.",
+ "impact":"Sharp contact transient, tuned low body and gritty material texture.",
+ "whoosh":"Band-limited rushing air with a shaped pitch and amplitude sweep.",
+ "magic":"Inharmonic shimmer, soft tonal bed and delayed sparkle.",
+ "powerup":"Rising harmonic charge with a bright terminal accent.",
+ "pickup":"Short two-note confirmation chime with harmonic partials.",
+ "footstep":"Low contact thud, material grit and a short body resonance.",
+ "electric":"Pulsed electrical tone, crackle and bright noisy arcing.",
+ "sword_slash":"Fast airy blade sweep with a sharp metallic edge.",
+ "sword_clash":"Metallic strike transient, inharmonic ring and low collision body.",
+ "shield_block":"Damped low impact with a resonant protective-metal shimmer.",
+ "gunshot":"Dry broadband crack, low thump and short mechanical tail.",
+ "ricochet":"Bright falling metallic ping with a short Doppler-like sweep.",
+ "dash":"Fast air displacement with a compact low-end push.",
+ "jump":"Short upward body tone and airy launch transient.",
+ "land":"Weighted landing thump with surface grit and low resonance.",
+ "teleport":"Reverse-like airy swell followed by a bright spatial snap.",
+ "portal_open":"Low resonant swell and layered shimmering energy.",
+ "heal":"Soft ascending harmonic chime and sparkling tail.",
+ "damage":"Short distorted hit with noisy edge and dark body.",
+ "death":"Descending dark tonal fall with a low resonant tail.",
+ "ui_click":"Short dry tactile click with a subtle high tick.",
+ "ui_confirm":"Bright two-tone confirmation with a short decay.",
+ "ui_error":"Compact descending dissonant pair.",
+ "coin":"Bright metallic coin ping with inharmonic partials.",
+ "chest":"Low creak-like sweep and bright treasure chime.",
+ "water_splash":"Broad filtered splash, droplets and resonant liquid plips.",
+ "thunder":"Low rolling rumble and noisy crack.",
+ "wind":"Soft filtered broadband wind with slow modulation.",
+ "ice":"Cold brittle crack, crystalline partials and tiny fragments.",
+ "poison":"Bubbly resonant pulses and filtered low fizz.",
+ "monster_growl":"Synthetic formant-like growl with rough low modulation.",
+ "footstep_grass":"Muted step with soft leafy noise.",
+ "footstep_gravel":"Crunchy step with many tiny noise transients.",
+ "footstep_metal":"Hard step with bright metallic ring.",
+ "impact_wood":"Short woody knock with a hollow mid resonance.",
+ "impact_metal":"Bright metallic clank with inharmonic ringing.",
+ "impact_stone":"Dense stone hit with a short low crack and grainy tail.",
+}
+DEFAULTS = {
+ "laser":.55,"explosion":1.8,"impact":.32,"whoosh":.65,"magic":1.15,"powerup":1.0,"pickup":.42,
+ "footstep":.22,"electric":.9,"sword_slash":.48,"sword_clash":.62,"shield_block":.55,"gunshot":.42,
+ "ricochet":.72,"dash":.42,"jump":.32,"land":.5,"teleport":1.1,"portal_open":1.8,"heal":1.0,
+ "damage":.4,"death":1.4,"ui_click":.09,"ui_confirm":.36,"ui_error":.28,"coin":.5,"chest":1.25,
+ "water_splash":.9,"thunder":2.0,"wind":2.2,"ice":.55,"poison":1.2,"monster_growl":1.35,
+ "footstep_grass":.22,"footstep_gravel":.25,"footstep_metal":.32,"impact_wood":.24,"impact_metal":.5,"impact_stone":.42,
 }
 
+# Voice tuple: name, waveform, amplitude, start Hz, end Hz, decay seconds,
+# attack seconds, low-pass cutoff Hz (0=no filter), echo amount, echo delay ms.
+def V(name,shape,amp,f0,f1,decay,attack=.002,cutoff=0,echo=0,delay=0):
+ return {"name":name,"shape":shape,"amp":amp,"f0":f0,"f1":f1,"decay":decay,"attack":attack,"cutoff":cutoff,"echo":echo,"delay":delay}
 
-def _clamp(value: float, low: float = -1.0, high: float = 1.0) -> float:
-    return max(low, min(high, value))
+RECIPES = {
+ "laser":[V("shot-crack","noise_hp",.36,1200,500,.055,.0004,0),V("falling-core","fm",.62,1500,75,.29,.001,0),V("resonant-tail","sine",.2,310,110,.42,.002,0,.22,68)],
+ "explosion":[V("sub-boom","sine",.88,78,34,.72,.001,0),V("blast-noise","noise_lp",.72,1200,150,.38,.001,1700,.18,95),V("debris-crackle","crackle",.25,1700,450,.58,.003,5200,.12,130)],
+ "impact":[V("contact-crack","noise_hp",.48,2600,900,.036,.0003,0),V("low-body","sine",.72,132,48,.17,.0005,0),V("surface-grit","noise_band",.22,1500,550,.095,.001,0)],
+ "whoosh":[V("air-sweep","noise_band",.8,250,3600,.48,.012,0),V("low-pressure","sine",.17,95,48,.38,.008,0)],
+ "magic":[V("warm-bed","sine",.32,440,392,.95,.08,0,.24,120),V("glass-partials","metal",.42,784,1175,.72,.008,0,.3,85),V("sparkle","crackle",.14,3600,1800,.8,.05,7500,.24,170)],
+ "powerup":[V("rising-tone","saw",.36,150,1450,.8,.025,3200,.1,80),V("harmonic-stack","sine",.28,300,2900,.55,.04,0),V("terminal-shine","metal",.25,900,1700,.25,.55,6500)],
+ "pickup":[V("first-note","metal",.5,660,660,.2,.001,0),V("second-note","metal",.46,990,990,.27,.13,0,.16,70)],
+ "footstep":[V("sole-thump","sine",.72,96,52,.11,.001,0),V("surface-contact","noise_lp",.3,900,300,.075,.0005,1800),V("micro-grit","crackle",.12,2800,1000,.08,.003,5000)],
+ "electric":[V("electric-buzz","square",.26,92,140,.65,.002,1400),V("arc-noise","noise_hp",.62,4800,1100,.36,.001,0),V("pulse-body","fm",.22,230,90,.55,.01,0)],
+ "sword_slash":[V("air-cut","noise_band",.75,240,4300,.34,.004,0),V("blade-whistle","sine",.2,1250,480,.25,.001,0),V("metal-edge","metal",.26,2100,1150,.2,.008,0)],
+ "sword_clash":[V("metal-crack","noise_hp",.44,5200,1600,.08,.0004,0),V("metal-body","metal",.72,620,440,.82,.0007,6000,.28,90),V("collision-thump","sine",.34,115,65,.22,.001,0)],
+ "shield_block":[V("block-thud","sine",.68,110,62,.28,.001,0),V("shield-ring","metal",.42,460,790,.72,.003,4400,.22,90),V("deflect-swish","noise_lp",.2,1200,280,.22,.003,2400)],
+ "gunshot":[V("muzzle-crack","noise_hp",.75,5400,1200,.045,.0002,0),V("weapon-body","sine",.62,105,45,.22,.0005,0),V("mechanical-tail","noise_band",.18,2200,600,.23,.001,0,.12,48)],
+ "ricochet":[V("metal-ping","metal",.62,1800,520,.72,.001,7200,.2,95),V("passing-sweep","sine",.18,900,220,.33,.002,0)],
+ "dash":[V("air-rush","noise_band",.75,600,2600,.3,.004,0),V("sub-push","sine",.33,100,48,.18,.001,0)],
+ "jump":[V("launch-air","noise_lp",.22,1000,380,.16,.002,1500),V("lift-tone","sine",.28,190,390,.24,.01,0)],
+ "land":[V("ground-thud","sine",.82,82,35,.3,.0008,0),V("surface-grit","noise_band",.32,2400,500,.15,.001,0),V("body-resonance","sine",.17,140,85,.48,.003,0,.1,80)],
+ "teleport":[V("reverse-swell","noise_lp",.38,300,2400,.72,.2,3500),V("phase-tone","fm",.34,180,970,.58,.05,0,.18,110),V("arrival-snap","noise_hp",.6,6000,1400,.045,.72,0)],
+ "portal_open":[V("deep-resonance","sine",.45,58,95,1.5,.25,0,.32,180),V("energy-wind","noise_band",.38,350,1600,1.25,.22,2600,.25,130),V("high-shimmer","metal",.26,820,1320,1.1,.38,7000,.3,210)],
+ "heal":[V("warm-rise","sine",.3,392,784,.8,.04,0,.18,110),V("crystal-notes","metal",.42,784,1568,.72,.16,0,.32,145),V("soft-air","noise_lp",.12,1200,700,.7,.03,1700)],
+ "damage":[V("hit-crack","noise_hp",.5,4000,1100,.065,.0003,0),V("dark-body","sine",.64,125,45,.22,.0004,0),V("distortion","square",.18,85,62,.16,.001,800)],
+ "death":[V("descending-body","sine",.46,240,42,1.1,.02,0,.2,180),V("dark-air","noise_lp",.22,800,180,.9,.04,900),V("dissonant-tail","metal",.2,330,245,1.2,.2,2100,.3,260)],
+ "ui_click":[V("tactile-click","noise_hp",.35,4000,1800,.018,.0001,0),V("click-body","sine",.2,950,510,.04,.0001,0)],
+ "ui_confirm":[V("confirm-note","metal",.4,740,740,.18,.001,0),V("confirm-up","metal",.36,990,1320,.23,.11,0,.12,55)],
+ "ui_error":[V("error-low","square",.22,260,190,.15,.001,1800),V("error-high","sine",.28,340,255,.2,.025,0)],
+ "coin":[V("coin-strike","metal",.56,1250,940,.55,.001,8500,.24,82),V("coin-tick","noise_hp",.16,6200,2400,.035,.0001,0)],
+ "chest":[V("wooden-creak","noise_band",.26,180,920,.52,.09,1900),V("treasure-chime","metal",.5,880,1320,.72,.4,7000,.28,140),V("lid-thump","sine",.22,110,72,.24,.25,0)],
+ "water_splash":[V("splash-body","noise_lp",.52,1100,210,.44,.001,2300,.1,55),V("liquid-resonance","sine",.23,420,180,.62,.002,0,.22,90),V("droplets","metal",.18,1500,900,.48,.04,5200,.25,110)],
+ "thunder":[V("thunder-crack","noise_hp",.35,1800,250,.14,.0002,0),V("rolling-rumble","noise_lp",.72,260,32,1.6,.06,600,.22,180),V("sub-roll","sine",.42,48,28,1.8,.03,0,.2,260)],
+ "wind":[V("wind-bed","noise_lp",.56,950,190,.95,.12,900,.22,190),V("gust-layer","noise_band",.22,240,900,.65,.24,0)],
+ "ice":[V("ice-crack","noise_hp",.42,6500,1600,.06,.0002,0),V("crystal-ring","metal",.42,1400,2100,.55,.002,8500,.2,70),V("cold-body","sine",.17,260,120,.3,.001,0)],
+ "poison":[V("toxic-bubbles","metal",.26,360,180,.8,.03,1300,.18,130),V("low-fizz","noise_lp",.32,900,220,.95,.08,800),V("bubbles","sine",.16,520,270,.6,.06,0)],
+ "monster_growl":[V("throat-body","saw",.46,86,52,.98,.04,420,.12,130),V("formant-grind","fm",.33,185,120,.82,.025,1150),V("breath-noise","noise_lp",.24,1100,300,.66,.02,1000)],
+ "footstep_grass":[V("soft-thump","sine",.48,88,48,.1,.001,0),V("leaf-brush","noise_band",.42,1200,4200,.12,.0005,0)],
+ "footstep_gravel":[V("gravel-thump","sine",.55,98,48,.12,.001,0),V("stone-crunch","crackle",.45,3600,850,.18,.0004,6000)],
+ "footstep_metal":[V("metal-step","sine",.42,115,75,.16,.001,0),V("metal-ring","metal",.48,740,1120,.48,.002,5200,.18,65)],
+ "impact_wood":[V("wood-knock","noise_band",.34,1700,420,.055,.0004,0),V("hollow-body","sine",.62,185,92,.16,.0005,0)],
+ "impact_metal":[V("metal-hit","noise_hp",.4,5200,1500,.07,.0003,0),V("metal-ring","metal",.72,780,1260,.68,.001,6000,.26,80)],
+ "impact_stone":[V("stone-crack","noise_band",.38,2300,420,.085,.0003,0),V("stone-body","sine",.75,105,43,.21,.0004,0),V("stone-grain","noise_lp",.2,650,180,.31,.002,1200)],
+}
 
+def _clamp(v):return max(-1.0,min(1.0,v))
+def _wave(shape,phase,phase2,noise,low,band):
+ s=math.sin(phase)
+ if shape=="sine":return s
+ if shape=="triangle":return 2/math.pi*math.asin(s)
+ if shape=="saw":return 2*(phase/math.tau-math.floor(.5+phase/math.tau))
+ if shape=="square":return 1.0 if s>=0 else -1.0
+ if shape=="fm":return math.sin(phase+2.2*math.sin(phase2))
+ if shape=="metal":return .58*s+.27*math.sin(phase*2.756)+.15*math.sin(phase*4.19+.27)
+ if shape=="noise_lp":return low
+ if shape=="noise_hp":return noise-low
+ if shape=="noise_band":return band
+ if shape=="crackle":return noise if abs(noise)>.96 else 0.0
+ return s
 
-def synthesize(preset: str, duration: float, sample_rate: int = 44100,
-               seed: int = 7, volume: float = 0.85, pitch: float = 1.0) -> tuple[bytes, dict]:
-    if preset not in PRESETS:
-        raise ValueError(f"unknown SFX preset {preset!r}; choose from {', '.join(sorted(PRESETS))}")
-    if not math.isfinite(duration) or not 0.05 <= duration <= 20.0:
-        raise ValueError("duration must be finite and in 0.05..=20 seconds")
-    if not 8000 <= sample_rate <= 48000:
-        raise ValueError("sample_rate must be in 8000..=48000")
-    if not math.isfinite(volume) or not 0.0 <= volume <= 1.0:
-        raise ValueError("volume must be finite and in 0..=1")
-    if not math.isfinite(pitch) or not 0.25 <= pitch <= 4.0:
-        raise ValueError("pitch must be finite and in 0.25..=4.0")
-    count = round(duration * sample_rate)
-    if count > 1_000_000:
-        raise ValueError("requested audio exceeds the 1,000,000-sample safety budget")
+def _render_voice(voice,duration,sample_rate,seed,pitch):
+ count=round(duration*sample_rate);out=array("f");rng=random.Random(seed)
+ phase=0.0;phase2=0.0;low=0.0;low2=0.0
+ attack=max(voice["attack"],1/sample_rate);decay=max(voice["decay"],.005)
+ cutoff=voice["cutoff"];alpha=1-math.exp(-math.tau*max(cutoff,1)/sample_rate) if cutoff else 1.0
+ for i in range(count):
+  t=i/sample_rate;u=i/max(count-1,1)
+  f=voice["f0"]*((max(voice["f1"],1)/max(voice["f0"],1))**u)*pitch
+  phase+=math.tau*f/sample_rate;phase2+=math.tau*(f*1.414+17)/sample_rate
+  n=rng.uniform(-1,1);low+=alpha*(n-low);low2+=alpha*.22*(low-low2);band=low-low2
+  env=(1-math.exp(-t/attack))*math.exp(-t/decay)
+  release=max(.015,min(.18,duration*.18))
+  if t>duration-release:env*=max(0,(duration-t)/release)
+  vib=1+.003*math.sin(math.tau*5.3*t)
+  sample=_wave(voice["shape"],phase*vib,phase2,n,low,band)*voice["amp"]*env
+  out.append(sample)
+ if voice["echo"]>0:
+  delay=max(1,round(voice["delay"]*sample_rate/1000));gain=voice["echo"]
+  for i in range(delay,len(out)):out[i]+=(out[i-delay]*gain)
+  if delay*2<len(out):
+   for i in range(delay*2,len(out)):out[i]+=(out[i-delay*2]*gain*gain*.55)
+ return out
 
-    rng = random.Random(seed)
-    audio = array("f")
-    phase = 0.0
-    phase2 = 0.0
-    low_noise = 0.0
-    peak = 0.0
-    for index in range(count):
-        t = index / sample_rate
-        u = index / max(count - 1, 1)
-        noise = rng.uniform(-1.0, 1.0)
-        attack = min(1.0, t / 0.008)
-        release = min(1.0, (duration - t) / max(0.025, duration * 0.12))
-        edge = max(0.0, attack) * max(0.0, release)
-        sample = 0.0
+def _metrics(samples):
+ if not samples:return {"peak":0,"rms":0,"dcOffset":0,"crestFactor":0,"clippedSamples":0}
+ peak=max(abs(x) for x in samples);rms=math.sqrt(sum(x*x for x in samples)/len(samples));dc=sum(samples)/len(samples)
+ return {"peak":round(peak,6),"rms":round(rms,6),"dcOffset":round(dc,7),"crestFactor":round(peak/max(rms,1e-9),4),"clippedSamples":sum(1 for x in samples if abs(x)>=.999)}
 
-        if preset == "laser":
-            frequency = 1450.0 * (0.07 ** u) + 65.0
-            phase += math.tau * frequency * pitch / sample_rate
-            sample = (0.72 * math.sin(phase) + 0.18 * math.sin(phase * 2.01)
-                      + 0.12 * noise * math.exp(-u * 30.0)) * math.exp(-u * 2.6)
-        elif preset == "explosion":
-            low_noise += 0.085 * (noise - low_noise)
-            frequency = 82.0 - 46.0 * u
-            phase += math.tau * frequency * pitch / sample_rate
-            sample = 0.72 * low_noise * math.exp(-u * 3.2) + 0.62 * math.sin(phase) * math.exp(-u * 5.2) + 0.18 * noise * math.exp(-u * 17.0)
-        elif preset == "impact":
-            low_noise += 0.28 * (noise - low_noise)
-            phase += math.tau * (118.0 - 62.0 * u) * pitch / sample_rate
-            sample = 0.82 * math.sin(phase) * math.exp(-u * 19.0) + 0.27 * (noise - low_noise) * math.exp(-u * 36.0)
-        elif preset == "whoosh":
-            low_noise += 0.045 * (noise - low_noise)
-            sweep = math.sin(math.pi * u) ** 1.4
-            phase += math.tau * (160.0 + 520.0 * u) * pitch / sample_rate
-            sample = 0.98 * (noise - low_noise) * sweep + 0.16 * math.sin(phase) * sweep
-        elif preset == "magic":
-            vibrato = 1.0 + 0.012 * math.sin(math.tau * 5.0 * t)
-            phase += math.tau * 523.25 * vibrato * pitch / sample_rate
-            phase2 += math.tau * 783.99 * (1.0 - 0.018 * u) * pitch / sample_rate
-            shimmer = math.sin(phase * 2.0 + 0.2 * math.sin(t * 21.0))
-            sample = 0.42 * math.sin(phase) + 0.24 * math.sin(phase2) + 0.12 * shimmer * math.exp(-u * 1.8)
-        elif preset == "powerup":
-            frequency = 180.0 + 1120.0 * (u ** 1.4)
-            phase += math.tau * frequency * pitch / sample_rate
-            sample = (0.58 * math.sin(phase) + 0.20 * math.sin(phase * 2.0)) * (0.55 + 0.45 * u)
-        elif preset == "pickup":
-            frequency = 660.0 if u < 0.42 else 990.0
-            phase += math.tau * frequency * pitch / sample_rate
-            sample = 0.58 * math.sin(phase) + 0.15 * math.sin(phase * 2.0)
-        elif preset == "footstep":
-            low_noise += 0.18 * (noise - low_noise)
-            phase += math.tau * (74.0 - 23.0 * u) * pitch / sample_rate
-            sample = 0.70 * math.sin(phase) * math.exp(-u * 28.0) + 0.18 * (noise - low_noise) * math.exp(-u * 23.0)
-        elif preset == "electric":
-            gate = 0.25 + 0.75 * (0.5 + 0.5 * math.sin(math.tau * (23.0 * t + 0.8 * math.sin(t * 11.0))))
-            low_noise += 0.12 * (noise - low_noise)
-            phase += math.tau * (110.0 + 40.0 * math.sin(t * 17.0)) * pitch / sample_rate
-            sample = gate * (0.40 * math.sin(phase) + 0.62 * (noise - low_noise))
+def _pcm(samples,volume):
+ # Apply volume before a gentle tanh safety limiter. Lower volume is never normalized up.
+ values=[math.tanh(x*volume*1.35) for x in samples]
+ buf=bytearray(len(values)*2)
+ for i,x in enumerate(values):
+  value=max(-32768,min(32767,round(x*32767)))
+  buf[i*2:i*2+2]=value.to_bytes(2,"little",signed=True)
+ return bytes(buf),values
 
-        sample = _clamp(sample * edge * volume)
-        audio.append(sample)
-        peak = max(peak, abs(sample))
+def _engine_profiles():
+ return {
+  "generic":{"source":"mono positional one-shot","loop":False,"normalization":"preserve authored dynamics; avoid per-instance loudness boosting"},
+  "roblox":{"component":"Sound","parent":"BasePart or Attachment for 3D","rollOffMode":"InverseTapered","rollOffMinDistance":8,"rollOffMaxDistance":120,"looped":False},
+  "unity":{"component":"AudioSource","spatialBlend":1.0,"dopplerLevel":0.0,"minDistance":4.0,"maxDistance":60.0,"rolloffMode":"Logarithmic","loop":False},
+  "unreal":{"component":"Audio Component","spatialization":True,"attenuation":"project-defined Sound Attenuation asset","concurrency":"use a Sound Concurrency asset for repeated events"},
+  "godot":{"node":"AudioStreamPlayer3D","unitSize":2.0,"maxDistance":64.0,"attenuationModel":"INVERSE_DISTANCE","autoplay":False},
+  "web":{"nodes":["AudioBufferSourceNode","PannerNode"],"panningModel":"HRTF","distanceModel":"inverse","refDistance":4.0,"maxDistance":64.0}
+ }
 
-    gain = min(1.0, 0.94 / peak) if peak > 0.0 else 1.0
-    pcm = bytearray(len(audio) * 2)
-    for index, sample in enumerate(audio):
-        value = int(_clamp(sample * gain) * 32767.0)
-        pcm[index * 2:index * 2 + 2] = value.to_bytes(2, "little", signed=True)
+def _synthesize(preset,duration,sample_rate,seed,volume,pitch):
+ if preset not in RECIPES:raise ValueError(f"unknown SFX preset {preset!r}; choose from {', '.join(sorted(RECIPES))}")
+ if not math.isfinite(duration) or not .05<=duration<=20:raise ValueError("duration must be finite and in 0.05..=20 seconds")
+ if not 8000<=sample_rate<=48000:raise ValueError("sample_rate must be in 8000..=48000")
+ if not math.isfinite(volume) or not 0<=volume<=1:raise ValueError("volume must be finite and in 0..=1")
+ if not math.isfinite(pitch) or not .25<=pitch<=4:raise ValueError("pitch must be finite and in 0.25..=4")
+ count=round(duration*sample_rate)
+ if count>1_000_000:raise ValueError("requested audio exceeds 1,000,000-sample safety budget")
+ stems={};mix=array("f")
+ for i,voice in enumerate(RECIPES[preset]):
+  samples=_render_voice(voice,duration,sample_rate,seed+i*7919,pitch)
+  stems[voice["name"]]=samples
+  if not mix:mix=array("f",[0.0])*count
+  for j,s in enumerate(samples):mix[j]+=s
+ pcm,limited=_pcm(mix,volume);mix_metrics=_metrics(limited)
+ stem_meta={}
+ stem_pcm={}
+ for name,samples in stems.items():
+  data,limited_stem=_pcm(samples,volume);stem_pcm[name]=data;stem_meta[name]=_metrics(limited_stem)
+ meta={"schemaVersion":2,"studio":"sculta-sfx","preset":preset,"description":PRESETS[preset],
+  "format":"WAV PCM signed 16-bit little-endian","channels":1,"sampleRate":sample_rate,"durationSeconds":count/sample_rate,
+  "frames":count,"pitch":pitch,"volume":volume,"seed":seed,"mix":mix_metrics,"layers":stem_meta,
+  "quality":{"status":"pass" if mix_metrics["peak"]<.999 and abs(mix_metrics["dcOffset"])<.02 and mix_metrics["rms"]>.003 else "review",
+             "checks":["peak below digital full scale","DC offset below 0.02","RMS above -50 dBFS"],
+             "warnings":[] if mix_metrics["rms"]>.003 else ["very quiet signal; inspect source envelope"],
+             "listeningRequired":True},
+  "notes":["Mono output is intentional for 3D positional effects; let the target engine spatialize it.",
+           "Separate layer stems are provided so transient, body and tail can be remixed independently.",
+           "Procedural synthesis only: this is not recorded Foley, voice or music. Audition before shipping."]}
+ return pcm,meta,stem_pcm
 
-    metadata = {
-        "schemaVersion": 1, "studio": "sculta-sfx", "preset": preset,
-        "description": PRESETS[preset], "format": "WAV PCM signed 16-bit little-endian",
-        "channels": 1, "sampleRate": sample_rate, "durationSeconds": count / sample_rate,
-        "frames": count, "pitch": pitch, "peakBeforeNormalization": round(peak, 6),
-        "normalizationGain": round(gain, 6), "seed": seed,
-        "notes": ["Generated procedurally; audition in the target game and adjust volume/spatialization.",
-                  "Standalone sound effect; not music or recorded source audio."],
-    }
-    return bytes(pcm), metadata
+def synthesize(preset,duration,sample_rate=44100,seed=7,volume=.85,pitch=1.0):
+ pcm,meta,_=_synthesize(preset,duration,sample_rate,seed,volume,pitch);return pcm,meta
 
+def _write_wav(path,pcm,sample_rate):
+ with wave.open(str(path),"wb") as f:f.setnchannels(1);f.setsampwidth(2);f.setframerate(sample_rate);f.writeframes(pcm)
 
-def generate_sound(preset: str, output_dir: str | Path, duration: float | None = None,
-                   sample_rate: int = 44100, seed: int = 7, volume: float = 0.85,
-                   pitch: float = 1.0) -> dict:
-    defaults = {"laser": 0.55, "explosion": 1.8, "impact": 0.32, "whoosh": 0.65,
-                "magic": 1.15, "powerup": 1.0, "pickup": 0.42, "footstep": 0.22, "electric": 0.9}
-    if preset not in PRESETS:
-        raise ValueError(f"unknown SFX preset {preset!r}; choose from {', '.join(sorted(PRESETS))}")
-    duration = defaults[preset] if duration is None else duration
-    pcm, metadata = synthesize(preset, duration, sample_rate, seed, volume, pitch)
-    out_dir = Path(output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    wav_path = out_dir / f"{preset}.wav"
-    with wave.open(str(wav_path), "wb") as handle:
-        handle.setnchannels(1)
-        handle.setsampwidth(2)
-        handle.setframerate(sample_rate)
-        handle.writeframes(pcm)
-    json_path = out_dir / f"{preset}.json"
-    json_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-    return {"wav": str(wav_path), "metadata": str(json_path),
-            "durationSeconds": metadata["durationSeconds"], "sampleRate": sample_rate,
-            "frames": metadata["frames"]}
+def generate_sound(preset,output_dir,duration=None,sample_rate=44100,seed=7,volume=.85,pitch=1.0,engine="generic"):
+ if preset not in DEFAULTS:raise ValueError(f"unknown SFX preset {preset!r}; choose from {', '.join(sorted(DEFAULTS))}")
+ if engine not in _engine_profiles():raise ValueError("engine must be generic, roblox, unity, unreal, godot or web")
+ duration=DEFAULTS[preset] if duration is None else duration
+ pcm,meta,stems=_synthesize(preset,duration,sample_rate,seed,volume,pitch)
+ out=Path(output_dir);out.mkdir(parents=True,exist_ok=True)
+ wav_path=out/f"{preset}.wav";_write_wav(wav_path,pcm,sample_rate)
+ layers_dir=out/f"{preset}_layers";layers_dir.mkdir(exist_ok=True);layer_files=[]
+ for name,data in stems.items():
+  p=layers_dir/f"{name}.wav";_write_wav(p,data,sample_rate);layer_files.append(str(p))
+ meta["layerFiles"]=[str(Path(p).relative_to(out)) for p in layer_files]
+ meta["engineTarget"]=engine
+ meta["engineProfiles"]=_engine_profiles()
+ json_path=out/f"{preset}.json";json_path.write_text(json.dumps(meta,indent=2)+"\n",encoding="utf-8")
+ return {"wav":str(wav_path),"metadata":str(json_path),"layers":layer_files,"durationSeconds":meta["durationSeconds"],"sampleRate":sample_rate,"frames":meta["frames"],"qualityStatus":meta["quality"]["status"]}
 
-
-def main(argv: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Sculta SFX Studio: synthesize procedural game audio.")
-    sub = parser.add_subparsers(dest="command", required=True)
-    gen = sub.add_parser("generate", help="generate one sound effect")
-    gen.add_argument("--preset", choices=sorted(PRESETS), default="impact")
-    gen.add_argument("--output-dir", default="output/sfx")
-    gen.add_argument("--duration", type=float, default=None)
-    gen.add_argument("--sample-rate", type=int, default=44100)
-    gen.add_argument("--seed", type=int, default=7)
-    gen.add_argument("--volume", type=float, default=0.85)
-    gen.add_argument("--pitch", type=float, default=1.0, help="Pitch multiplier in 0.25..4.0")
-    args = parser.parse_args(argv)
-    try:
-        print(json.dumps(generate_sound(args.preset, args.output_dir, args.duration,
-                                        args.sample_rate, args.seed, args.volume, args.pitch), indent=2))
-    except ValueError as error:
-        parser.error(str(error))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+def main(argv:Iterable[str]|None=None):
+ p=argparse.ArgumentParser(description="Sculta SFX Studio: layered procedural game-audio synthesis")
+ sub=p.add_subparsers(dest="command",required=True);g=sub.add_parser("generate")
+ g.add_argument("--preset",choices=sorted(PRESETS),default="impact");g.add_argument("--output-dir",default="output/sfx")
+ g.add_argument("--duration",type=float);g.add_argument("--sample-rate",type=int,default=44100);g.add_argument("--seed",type=int,default=7)
+ g.add_argument("--volume",type=float,default=.85);g.add_argument("--pitch",type=float,default=1.0);g.add_argument("--engine",choices=("generic","roblox","unity","unreal","godot","web"),default="generic")
+ a=p.parse_args(argv)
+ try:print(json.dumps(generate_sound(a.preset,a.output_dir,a.duration,a.sample_rate,a.seed,a.volume,a.pitch,a.engine),indent=2))
+ except ValueError as e:p.error(str(e))
+ return 0
+if __name__=="__main__":raise SystemExit(main())
