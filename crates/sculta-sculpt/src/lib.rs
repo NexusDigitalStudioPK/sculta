@@ -3,6 +3,9 @@
 //! UV-space object-normal previews and ORM packing. Not a full ray/cage baker.
 use std::fmt;
 
+mod topology;
+pub use topology::{inspect_topology, taubin_smooth, TaubinSettings, TopologyReport};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SculptBudget {
     pub max_vertices: usize, pub max_triangles: usize, pub max_texture_pixels: usize,
