@@ -10,7 +10,8 @@ This crate is deliberately excluded from workspace `default-members`; it does no
 - Non-destructive 16-bit height-map displacement along area-weighted vertex normals.
 - UV diagnostics for degenerate UV triangles and out-of-range UV vertices.
 - UV-space object-space normal preview rasterization.
-- A bounded brute-force high-to-low tangent-space normal projection baker with ray-distance and triangle-test budgets.\n- A deterministic cosine-weighted ambient-occlusion baker with radius, sample-count and ray/triangle-test budgets.
+- A bounded brute-force high-to-low tangent-space normal projection baker with ray-distance and triangle-test budgets.
+- A deterministic cosine-weighted ambient-occlusion baker with radius, sample-count and ray/triangle-test budgets.
 - ORM channel packing in glTF order: R=AO, G=roughness, B=metallic.
 - Unit tests for displacement, source immutability, UV diagnostics, rasterization, tangent projection, ORM packing and budget rejection.
 
