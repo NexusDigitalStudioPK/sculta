@@ -12,7 +12,7 @@ A quick look at what works today, what's up next, and where to jump in. See [`CO
 
 ## Up Next
 
-| **Sculpt & PBR Textures (`sculta-sculpt`)** | Opt-in high-poly companion: bounded/chunked sculpt and displacement, UV diagnostics, high-to-low normal/AO/curvature/base-color/roughness/metallic baking, ORM packing, GLB PBR round-trip, LODs, optional GPU/browser workers | [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md) | **Proposed — not shipped** |
+| **Sculpt & PBR Textures (`sculta-sculpt`)** | Opt-in high-poly companion: bounded/chunked sculpt and displacement, UV diagnostics, high-to-low normal/AO/curvature/base-color/roughness/metallic baking, ORM packing, GLB PBR round-trip, LODs, optional GPU/browser workers | [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md) | **Phase 1 implemented; CI verification pending** |
 
 | Track | Focus | Notes / Blueprint | Milestone |
 |---|---|---|---|
