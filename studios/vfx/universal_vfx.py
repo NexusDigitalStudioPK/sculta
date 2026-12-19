@@ -258,9 +258,9 @@ def export_recipe(source: dict[str, Any], output_dir: str,
         write_json(path, manifest)
         paths["manifest"] = str(path.relative_to(output_root()))
     if target:
-        if target not in {"roblox", "godot", "unity", "threejs"}:
-            raise ValueError("target must be roblox, godot, unity or threejs")
-        extension = {"roblox": "lua", "godot": "tscn", "unity": "cs", "threejs": "json"}[target]
+        if target not in {"roblox", "godot", "unity", "unreal", "threejs"}:
+            raise ValueError("target must be roblox, godot, unity, unreal or threejs")
+        extension = {"roblox": "lua", "godot": "tscn", "unity": "cs", "unreal": "json", "threejs": "json"}[target]
         path = out / ("adapter_" + target + "." + extension)
         path.write_text(_adapter_text(target, recipe), encoding="utf-8")
         paths["adapter"] = str(path.relative_to(output_root()))
@@ -299,11 +299,29 @@ def _adapter_text(target: str, recipe: dict[str, Any]) -> str:
             f"    main.startSpeed = new ParticleSystem.MinMaxCurve({min(e['velocity']['min']):g}f, {max(e['velocity']['max']):g}f);\n"
             f"    var emission = p.emission; emission.rateOverTime = {e['rate']:g}f;\n"
             "  }\n}\n")
-    return json.dumps({"type": "threejs-points-config", "sourceOfTruth": "effect.json",
-        "texture": "flipbook.png", "frames": s["frames"], "fps": s["fps"],
-        "lifetime": e["lifetime"], "rate": e["rate"], "burst": e["burst"],
-        "velocity": e["velocity"], "acceleration": e["acceleration"],
-        "sizeCurve": a["sizeCurve"], "colorCurve": a["colorCurve"]}, indent=2) + "\n"
+    if target == "threejs":
+        return json.dumps({"type": "threejs-points-config", "sourceOfTruth": "effect.json",
+            "texture": "flipbook.png", "frames": s["frames"], "fps": s["fps"],
+            "lifetime": e["lifetime"], "rate": e["rate"], "burst": e["burst"],
+            "velocity": e["velocity"], "acceleration": e["acceleration"],
+            "sizeCurve": a["sizeCurve"], "colorCurve": a["colorCurve"]}, indent=2) + "\n"
+    # Import-oriented data scaffold for an Unreal Niagara sprite emitter.
+    return json.dumps({
+        "type": "unreal-niagara-sprite-config",
+        "module": "Niagara",
+        "sourceOfTruth": "effect.json",
+        "renderer": {"type": "sprite", "texture": "flipbook.png",
+                     "flipbookFrames": s["frames"], "framesPerSecond": s["fps"]},
+        "emitter": {"spawnRate": e["rate"], "burstCount": e["burst"],
+                    "lifetimeSeconds": e["lifetime"], "shape": e["shape"],
+                    "position": e["position"], "spawnRadius": e["spawnRadius"],
+                    "velocityMin": e["velocity"]["min"], "velocityMax": e["velocity"]["max"],
+                    "acceleration": e["acceleration"], "drag": e["drag"]},
+        "particleAppearance": {"blendMode": a["blendMode"],
+                               "sizeOverLife": a["sizeCurve"],
+                               "colorOverLifeRGBA": a["colorCurve"]},
+        "integrationNote": "Create or update a Niagara System and map these values in Niagara modules; this JSON is a data scaffold, not a compiled .uasset."
+    }, indent=2) + "\n"
 
 
 def inspect_recipe(source: dict[str, Any]) -> dict[str, Any]:
