@@ -138,3 +138,16 @@ For requests involving detailed game-ready props, creatures, vehicles, architect
 - Keep large environments as separate named parts and export with `scene: true` / `--scene`. Use LODs and decimation for runtime copies, not as a substitute for a high-detail source.
 - Use Sculta's strict topology checks for solid assets. For organic sculpting or multi-million-polygon workflows beyond the kernel's current limits, use a dedicated mesh/sculpt backend or Blender bridge when available, then re-import and validate.
 - Deliver the native project/script, high-detail source mesh, optimized runtime mesh, preview, and a concise QA report where the selected tools support those outputs.
+
+
+---
+
+## 7. Generate VFX and SFX Assets
+
+For game visual/audio requests, read [`docs/agent-vfx-sfx-studios.md`](docs/agent-vfx-sfx-studios.md) and the matching studio README before authoring.
+
+- **VFX Studio:** `python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 16 --resolution 128 --columns 4 --engine generic --output-dir output/vfx/explosion`. Produces a transparent RGBA PNG flipbook and `effect.json`; `--engine roblox` also writes an `EffectConfig.lua` scaffold.
+- **SFX Studio:** `python3 -m studios.sfx.sfx_studio generate --preset impact --sample-rate 44100 --seed 7 --output-dir output/sfx/impact`. Produces a real mono 16-bit PCM WAV and JSON metadata.
+- VFX presets: `fire`, `explosion`, `impact`, `smoke`, `energy`, `magic`, `portal`, `lightning`, `spark`. SFX presets: `laser`, `explosion`, `impact`, `whoosh`, `magic`, `powerup`, `pickup`, `footstep`, `electric`.
+- Generate variations, inspect the visuals, audition audio and integrate both in the target engine. Do not claim QA unless the files were actually inspected or listened to.
+- Keep the studios outside `sculta-core` and the MCP schema to preserve the lightweight geometry kernel. Manifests and Roblox Lua are integration scaffolds, not full native engine projects or live particle simulations.

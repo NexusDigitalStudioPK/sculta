@@ -200,6 +200,17 @@ For detailed agent instructions, read [docs/agent-high-poly-assets.md](docs/agen
 - Use Sculta for parametric/hard-surface construction, topology checks, scene assembly, and export. For sculpted creatures, foliage, terrain, cloth, or multi-million-polygon source meshes, use an available dedicated sculpt/mesh tool or Blender bridge, then import and validate the result in Sculta.
 - Never claim that file size is unlimited. Actual limits are available RAM, CPU time, export format, and downstream application capacity.
 
+
+## VFX and SFX Studios
+
+For game effects or audio, use the dedicated agent studios to generate actual files instead of returning only text prompts. Read [`docs/agent-vfx-sfx-studios.md`](docs/agent-vfx-sfx-studios.md).
+
+- **VFX:** `python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 16 --resolution 128 --columns 4 --engine generic --output-dir output/vfx/explosion` creates an RGBA flipbook PNG and effect manifest. Roblox target also emits an `EffectConfig.lua` scaffold.
+- **SFX:** `python3 -m studios.sfx.sfx_studio generate --preset impact --sample-rate 44100 --seed 7 --output-dir output/sfx/impact` creates an actual 16-bit PCM WAV and metadata.
+- Generate separate visual layers and seed variations, inspect image alpha/frame layout, and listen to audio before calling an effect production-ready.
+- Do not describe the manifests as native engine project files, or procedural audio as recorded Foley/music.
+- Dedicated skills: [`sculta-vfx-studio`](skills/sculta-vfx-studio/SKILL.md) and [`sculta-sfx-studio`](skills/sculta-sfx-studio/SKILL.md).
+
 ---
 
 ## 5. Troubleshooting & Best Practices
