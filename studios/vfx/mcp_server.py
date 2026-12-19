@@ -28,7 +28,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {
          "project_id": {"type": "string"}, "output_dir": {"type": "string"},
          "formats": {"type": "array", "items": {"type": "string", "enum": ["png", "json", "preview"]}},
-         "target": {"type": "string", "enum": ["roblox", "godot", "unity", "threejs"]}},
+         "target": {"type": "string", "enum": ["roblox", "godot", "unity", "unreal", "threejs"]}},
          "required": ["project_id", "output_dir"]}},
 ]
 
