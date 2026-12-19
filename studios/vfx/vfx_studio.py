@@ -214,15 +214,71 @@ def render_frame(name,w,t,seed,tc,spec):
    tail=(x-math.cos(a)*z*(3+s*3),y-math.sin(a)*z*(3+s*3)*.82)
    line(px,w,(x,y),tail,z*(1-age*.55),c2,(1-age)*.92);disc(px,w,x,y,z*.8,z*.8,c3,(1-age)*.95)
  elif name=="water_splash":
-  op=.12+.3*ease(t);base=.72-.1*math.sin(t*math.pi);pts=[]
-  for i in range(41):
-   u=i/40;x=.5+(u-.5)*op*2;y=base-.16*math.sin(u*math.pi)*(1-.45*t)+.025*math.sin(u*math.pi*7+t*6);pts.append((x,y))
-  polyline(px,w,pts,.01,c2,.85*(1-t*.45));polyline(px,w,pts,.003,c3,.92*(1-t*.45))
-  for a,s,z,d,ph,life in spec:
-   age=clamp((t+ph*.25)/life)
-   if age<1:
-    x=.5+math.cos(a)*(.08+age*s*.25);y=.66-math.sin(abs(a))*age*.24+age*age*.3
-    line(px,w,(x,y),(x-z*.35,y-z*1.8),z*.55,c3,(1-age)*.86);disc(px,w,x,y,z*.5,z*.8,c3,(1-age)*.9)
+  # Broad impact body gives the event weight before the finer droplets resolve.
+  pop=1.0-.42*t
+  base=.74-.055*math.sin(t*math.pi)
+  disc(px,w,.5,base,.20*pop,.115*pop,c1,.34*(1-t*.55),False,1.7)
+  disc(px,w,.5,base-.025,.135*pop,.082*pop,c2,.44*(1-t*.5),True,2.2)
+  disc(px,w,.5,base-.045,.074*pop,.055*pop,c3,.46*(1-t*.65),True,2.6)
+
+  # Three overlapping crown sheets with a scalloped lip and bright foam edge.
+  spread=.27+.17*ease(t)
+  for layer in range(3):
+   pts=[]
+   for i in range(65):
+    u=i/64
+    x=.5+(u-.5)*spread*2
+    scallop=math.sin(u*math.pi*9+t*2.4+layer*.45)
+    y=base-(.16+layer*.045)*math.sin(u*math.pi)*(1-.28*t)+.018*scallop
+    pts.append((x,y))
+   width=.017-layer*.003
+   polyline(px,w,pts,width,c1 if layer==0 else c2,(.56-layer*.11)*(1-t*.4),True)
+   highlight=[(x,y-.012) for x,y in pts]
+   polyline(px,w,highlight,max(.002,width*.24),c3,(.82-layer*.13)*(1-t*.45),True)
+
+  # Tall separated water jets make the crown read at gameplay distance.
+  for jet in range(7):
+   side=(jet-3)/3
+   start_x=.5+side*.065
+   height=.20+.13*(1-abs(side))+.045*(jet%2)
+   points=[]
+   for step in range(18):
+    u=step/17
+    x=start_x+side*.065*u+.018*math.sin(u*math.pi*2+t*3+jet)
+    y=base-.015-height*math.sin(u*math.pi*.5)+.055*u*u
+    points.append((x,y))
+   jet_width=.014 if jet in (2,3,4) else .009
+   polyline(px,w,points,jet_width,c2,(.72-.16*abs(side))*(1-t*.45),True)
+   polyline(px,w,[(x-.006,y-.004) for x,y in points],.0035,c3,.84*(1-t*.5),True)
+   tx,ty=points[-1]
+   disc(px,w,tx,ty,.018,.026,c3,.78*(1-t*.6),True,2.4)
+
+  # Droplets launch over a wide upward arc, then fall under gravity.
+  for i,(a,s,z,d,ph,life) in enumerate(spec):
+   age=clamp((t+ph*.16)/life)
+   if age>=1:continue
+   direction=(i%2)*2-1
+   vx=math.cos(a)*(.45+.55*abs(math.cos(a)))
+   vy=-.45-abs(math.sin(a))*.72
+   travel=.10+s*.22
+   x=.5+direction*abs(vx)*travel*age+d*.06*age
+   y=base-.10+vy*travel*age+.34*age*age
+   radius=max(.004,z*(.65+.45*(1-age)))
+   tail=(x-direction*radius*.45,y-radius*2.7)
+   line(px,w,(x,y),tail,radius*.55,c2,(1-age)*.82,True)
+   disc(px,w,x,y,radius*.72,radius*1.25,c3,(1-age)*.92,True,2.8)
+   disc(px,w,x-radius*.22,y-radius*.22,radius*.22,radius*.38,c3,(1-age)*.48,True,2.5)
+
+  # Bright foam beads and a low, expanding surface ripple.
+  for i in range(18):
+   angle=i*math.tau/18+t*.65
+   radius=.11+.24*ease(t)+(i%3)*.012
+   x=.5+math.cos(angle)*radius
+   y=base+.035+math.sin(angle)*radius*.23
+   bead=.006+(i%4)*.002
+   disc(px,w,x,y,bead,bead*.72,c3,(1-t*.7)*.74,True)
+  ring(px,w,.5,.79,.08+.28*ease(t),.045+.09*ease(t),.008,c2,(1-t)*.58,True)
+  ring(px,w,.5,.80,.055+.24*ease(t),.022+.055*ease(t),.003,c3,(1-t)*.48,True)
  elif name=="ice_burst":
   rad=.07+.42*ease(t);ring(px,w,.5,.5,rad,rad*.9,.012,c2,(1-t)*.8)
   for i in range(12):
