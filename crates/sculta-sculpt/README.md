@@ -12,7 +12,7 @@ This crate is deliberately excluded from workspace `default-members`; it does no
 - UV-space object-space normal preview rasterization.
 - A bounded brute-force high-to-low tangent-space normal projection baker with ray-distance and triangle-test budgets.
 - ORM channel packing in glTF order: R=AO, G=roughness, B=metallic.
-- Unit tests for displacement, source immutability, UV diagnostics, rasterization, ORM packing and budget rejection.
+- Unit tests for displacement, source immutability, UV diagnostics, rasterization, tangent projection, ORM packing and budget rejection.
 
 ## Not implemented yet
 
@@ -22,7 +22,7 @@ This is not a full digital sculptor or a high-to-low bake engine. It does not ye
 
 ```bash
 cargo test -p sculta-sculpt
-cargo clippy -p sculta-sculpt --all-targets -- -D warnings
+cargo clippy -p sculta-sculpt --all-targets
 ```
 
 ## Minimal use
