@@ -18,6 +18,31 @@ This crate is deliberately excluded from workspace `default-members`; it does no
 
 This is not a full digital sculptor or a high-to-low bake engine. It does not yet provide dynamic topology, remeshing, quad retopology, cage-based projection, AO/curvature generation, texture dilation, image file decoding/encoding, LOD simplification, GLB material wiring, GPU acceleration or browser workers. The normal preview is object-space and should not be presented as a game-ready tangent-space normal map. The projection baker is a CPU reference implementation using brute-force ray/triangle tests; it is intended for small/medium fixtures, has no BVH acceleration, and does not perform UV padding/dilation. ORM packing combines supplied channel buffers; it does not generate AO, roughness or metallic data.
 
+
+## Tangent-space projection prototype
+
+The current projection API is deliberately budgeted because it tests each candidate low-poly texel against every high-poly triangle (twice, for both projection directions). Use small fixtures and conservative limits until the BVH backend is available.
+
+```rust
+use sculta_sculpt::{bake_tangent_normal_map, ProjectionSettings, SculptBudget};
+// high_detail and low_target are SculptMesh values with valid normalized UVs.
+let normal_map = bake_tangent_normal_map(
+    &high_detail,
+    &low_target,
+    ProjectionSettings {
+        width: 256,
+        height: 256,
+        max_ray_distance: 0.05,
+        ray_epsilon: 0.0001,
+        max_triangle_tests: 20_000_000,
+    },
+    SculptBudget::default(),
+)?;
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+This output is tangent-space normal data, but production delivery still needs UV padding/dilation, cage controls, BVH acceleration, file encoding, and GLB material integration.
+
 ## Build and test
 
 ```bash
