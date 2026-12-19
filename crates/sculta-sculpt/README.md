@@ -1,0 +1,48 @@
+# sculta-sculpt
+
+Opt-in, dependency-free CPU utilities for Sculta's sculpt and texture-preparation pipeline.
+
+This crate is deliberately excluded from workspace `default-members`; it does not add dependencies to the default CLI/MCP build.
+
+## Implemented in this initial milestone
+
+- Typed geometry/texture budgets and checked mesh input validation.
+- Non-destructive 16-bit height-map displacement along area-weighted vertex normals.
+- UV diagnostics for degenerate UV triangles and out-of-range UV vertices.
+- UV-space object-space normal preview rasterization.
+- ORM channel packing in glTF order: R=AO, G=roughness, B=metallic.
+- Unit tests for displacement, source immutability, UV diagnostics, rasterization, ORM packing and budget rejection.
+
+## Not implemented yet
+
+This is not a full digital sculptor or a high-to-low bake engine. It does not yet provide dynamic topology, remeshing, quad retopology, cage/ray projection, tangent-space normal baking, AO/curvature generation, texture dilation, image file decoding/encoding, LOD simplification, GLB material wiring, GPU acceleration or browser workers. The normal preview is object-space and should not be presented as a game-ready tangent-space normal map. ORM packing combines supplied channel buffers; it does not generate AO, roughness or metallic data.
+
+## Build and test
+
+```bash
+cargo test -p sculta-sculpt
+cargo clippy -p sculta-sculpt --all-targets -- -D warnings
+```
+
+## Minimal use
+
+```rust
+use sculta_sculpt::{displace_height, HeightMapView, SculptBudget, SculptMesh};
+
+let source = SculptMesh {
+    positions: vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+    triangles: vec![[0, 1, 2]],
+    uvs: vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]],
+};
+let pixels = [0_u16, 65_535, 32_768, 65_535];
+let displaced = displace_height(
+    &source,
+    HeightMapView { width: 2, height: 2, samples: &pixels },
+    0.1,
+    0.5,
+    SculptBudget::default(),
+)?;
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+All operations return explicit errors for malformed indices, non-finite values, dimension mismatches and configured budget overruns. The source mesh is never mutated.
