@@ -9,7 +9,8 @@ This crate is deliberately excluded from workspace `default-members`; it does no
 - Typed geometry/texture budgets and checked mesh input validation.
 - Non-destructive 16-bit height-map displacement along area-weighted vertex normals.
 - UV diagnostics for degenerate UV triangles and out-of-range UV vertices.
-- UV-space object-space normal preview rasterization.\n- A bounded brute-force high-to-low tangent-space normal projection baker with ray-distance and triangle-test budgets.
+- UV-space object-space normal preview rasterization.
+- A bounded brute-force high-to-low tangent-space normal projection baker with ray-distance and triangle-test budgets.
 - ORM channel packing in glTF order: R=AO, G=roughness, B=metallic.
 - Unit tests for displacement, source immutability, UV diagnostics, rasterization, ORM packing and budget rejection.
 
