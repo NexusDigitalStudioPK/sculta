@@ -12,7 +12,7 @@ Before starting, read:
 
 ## Capability gate (mandatory)
 
-The `sculta-sculpt` companion crate now exists as an opt-in CPU utility crate. Its implemented APIs are limited to budgeted mesh validation, 16-bit height displacement, UV diagnostics, object-space normal previews, a bounded brute-force tangent-space projection prototype, a deterministic budgeted ambient-occlusion baker, and ORM channel packing. Full sculpting, BVH-accelerated baking, curvature generation, LODs, GLB material integration, GPU and browser workers remain unimplemented. Inspect the actual checkout and available commands first. Do not invent CLI flags, MCP tools, WebGPU availability, or successful bake receipts.
+The `sculta-sculpt` companion crate now exists as an opt-in CPU utility crate. Its implemented APIs are limited to budgeted mesh validation, 16-bit height displacement, UV diagnostics, topology reports, non-destructive Taubin smoothing, object-space normal previews, a bounded brute-force tangent-space projection prototype, a deterministic budgeted ambient-occlusion baker, and ORM channel packing. Full sculpting, dynamic topology, remeshing, quad retopology, BVH-accelerated baking, curvature generation, LODs, GLB material integration, GPU and browser workers remain unimplemented. Inspect the actual checkout and available commands first. Do not invent CLI flags, MCP tools, WebGPU availability, or successful bake receipts.
 
 If a requested capability is absent:
 - Use the implemented crate only for its documented operations. Use existing Sculta for supported parametric geometry, UV unwrap, remesh, decimation, validation and export.
