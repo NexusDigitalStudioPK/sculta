@@ -29,4 +29,4 @@ To use the zipapp from an MCP client, replace each command with python and its a
 
 The VFX example is vfx/energy-burst.json (sculta.vfx/1). The SFX example is sfx/heavy-impact.json (sculta.sfx/1). Their output defaults are RGBA PNG + effect.json + four-view preview for VFX, and PCM WAV + sound.json for SFX. Use SCULTA_STUDIOS_OUTPUT to change the output root.
 
-Read the complete universal server guide at ../../docs/agent-universal-vfx-sfx-mcp.md before wiring output assets into an engine. Adapters are starter scaffolds; engine-specific visual/audio QA remains necessary.
+Unreal support includes a Niagara JSON setup scaffold, not a compiled `.uasset`. Read the complete universal server guide at ../../docs/agent-universal-vfx-sfx-mcp.md before wiring output assets into an engine. Adapters are starter scaffolds; engine-specific visual/audio QA remains necessary.
