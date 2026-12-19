@@ -45,3 +45,9 @@ Agent requirements:
 Author visual and audio cues together but export them separately. Example: a heavy impact may include an impact ring + flash + sparks and a low boom + transient crack. Align event onset, duration and cooldown. Record all files against one shared event ID in the game's own asset manifest.
 
 Keep these studios outside the Rust geometry kernel. VFX generates textures/manifests; it is not a GPU particle simulator. SFX synthesizes procedural short sounds; it is not recorded Foley, voice, or music. Memory, CPU, pixel/sample budgets and game-engine constraints still apply.
+
+## Closed-loop self-review (recommended)
+
+Use the [Sculta VFX/SFX Review Loop](../studios/review/README.md) after generating VFX and SFX assets. It adds a local stdio MCP server with declarative plan linting, proxy renders, timestamped contact sheets, frame crops, audio telemetry, before/after difference sheets, immutable revisions and a five-revision guard. This is a separate review process; the existing generators and Rust geometry MCP remain unchanged.
+
+Recommended cycle: `plan_lint` → `render_draft` → `inspect_sheet` + `inspect_audio` → targeted patch → `render_draft` → `compare_renders` → `render_final` after approval. Never claim visual/audio QA unless the returned inspection artifacts or telemetry were actually examined.
