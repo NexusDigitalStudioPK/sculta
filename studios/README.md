@@ -19,7 +19,7 @@ See the [unified Creative Studio Agent Skill](../skills/sculta-creative-studio/S
 
 | Server | Portable recipe | Engine-neutral outputs | Four tools |
 |---|---|---|---|
-| Universal VFX MCP | sculta.vfx/1 | RGBA PNG flipbook, effect.json, four-view PNG; optional Roblox/Godot/Unity/Three.js adapter scaffold | eval, inspect, tx, export |
+| Universal VFX MCP | sculta.vfx/1 | RGBA PNG flipbook, effect.json, four-view PNG; optional Roblox/Godot/Unity/Unreal Niagara/Three.js adapter scaffold | eval, inspect, tx, export |
 | Universal SFX MCP | sculta.sfx/1 | PCM WAV master, sound.json; optional OGG with FFmpeg | eval, inspect, tx, export |
 
 Install with python -m pip install . (Python 3.10+). Or build a one-file Python archive: python scripts/build_universal_studios_zipapp.py, then run python dist/sculta-studios.pyz vfx or python dist/sculta-studios.pyz sfx.
