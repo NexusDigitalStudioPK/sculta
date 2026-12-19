@@ -129,6 +129,106 @@ pub fn bake_object_normal_preview(m:&SculptMesh,s:BakeSettings,b:SculptBudget)->
                 img.pixels[i+2]=((n[2]*0.5+0.5)*255.).round() as u8;img.pixels[i+3]=255;}}}
     }Ok(img)
 }
+
+#[derive(Debug,Clone,Copy,PartialEq)]
+pub struct ProjectionSettings {
+    pub width:usize,
+    pub height:usize,
+    pub max_ray_distance:f32,
+    pub ray_epsilon:f32,
+    /// Hard upper bound on brute-force ray/triangle tests. A BVH backend is a later optimization.
+    pub max_triangle_tests:usize,
+}
+fn dot(a:[f32;3],b:[f32;3])->f32{a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+fn scale3(v:[f32;3],s:f32)->[f32;3]{[v[0]*s,v[1]*s,v[2]*s]}
+fn ray_triangle(o:[f32;3],d:[f32;3],a:[f32;3],b:[f32;3],c:[f32;3])->Option<(f32,f32,f32)>{
+    let e1=sub(b,a);let e2=sub(c,a);let h=cross(d,e2);let det=dot(e1,h);
+    if det.abs()<1e-8{return None;}let inv=1.0/det;let s=sub(o,a);let u=inv*dot(s,h);
+    if !(0.0..=1.0).contains(&u){return None;}let q=cross(s,e1);let v=inv*dot(d,q);
+    if v<0.0||u+v>1.0{return None;}let t=inv*dot(e2,q);
+    if t>=0.0{Some((t,u,v))}else{None}
+}
+/// Bake a tangent-space normal map by projecting low-mesh UV texels onto a high mesh.
+/// This deterministic CPU reference uses brute-force ray/triangle tests, so the configured
+/// test budget is mandatory. It does not perform UV padding/dilation and is intended for
+/// small/medium validation fixtures until a BVH accelerator is implemented.
+pub fn bake_tangent_normal_map(
+    high:&SculptMesh,low:&SculptMesh,settings:ProjectionSettings,b:SculptBudget
+)->Result<RgbaImage,SculptError>{
+    high.validate(b)?;low.validate(b)?;
+    if settings.width<2||settings.height<2||!settings.max_ray_distance.is_finite()
+        ||!settings.ray_epsilon.is_finite()||settings.max_ray_distance<=0.0||settings.ray_epsilon<0.0{
+        return Err(SculptError::InvalidDimensions);
+    }
+    let pixels=settings.width.checked_mul(settings.height).ok_or(SculptError::BudgetExceeded("projection pixel overflow"))?;
+    let tests=pixels.checked_mul(high.triangles.len()).and_then(|n|n.checked_mul(2))
+        .ok_or(SculptError::BudgetExceeded("projection test count overflow"))?;
+    if tests>settings.max_triangle_tests{return Err(SculptError::BudgetExceeded("projection ray/triangle tests"));}
+    let high_normals=vertex_normals(high)?;let low_normals=vertex_normals(low)?;
+    let memory=high.storage_bytes()?.checked_add(low.storage_bytes()?)
+        .and_then(|n|high_normals.len().checked_mul(12).and_then(|x|n.checked_add(x)))
+        .and_then(|n|low_normals.len().checked_mul(12).and_then(|x|n.checked_add(x)))
+        .and_then(|n|pixels.checked_mul(4).and_then(|x|n.checked_add(x)))
+        .ok_or(SculptError::BudgetExceeded("projection memory estimate overflow"))?;
+    if memory>b.max_resident_bytes{return Err(SculptError::BudgetExceeded("projection peak resident bytes"));}
+    let mut image=RgbaImage::alloc(settings.width,settings.height,b)?;
+    let w=settings.width as f32;let h=settings.height as f32;
+    for tri in &low.triangles{
+        let ids=[tri[0] as usize,tri[1] as usize,tri[2] as usize];
+        let uv=[low.uvs[ids[0]],low.uvs[ids[1]],low.uvs[ids[2]]];
+        let area=(uv[1][0]-uv[0][0])*(uv[2][1]-uv[0][1])-(uv[1][1]-uv[0][1])*(uv[2][0]-uv[0][0]);
+        if area.abs()<1e-12{continue;}
+        let p0=low.positions[ids[0]];let p1=low.positions[ids[1]];let p2=low.positions[ids[2]];
+        let e1=sub(p1,p0);let e2=sub(p2,p0);
+        let du1=[uv[1][0]-uv[0][0],uv[1][1]-uv[0][1]];
+        let du2=[uv[2][0]-uv[0][0],uv[2][1]-uv[0][1]];
+        let det=du1[0]*du2[1]-du1[1]*du2[0];
+        if det.abs()<1e-12{continue;}
+        let inv=1.0/det;
+        let raw_t=scale3(sub(scale3(e1,du2[1]),scale3(e2,du1[1])),inv);
+        let raw_b=scale3(sub(scale3(e2,du1[0]),scale3(e1,du2[0])),inv);
+        let minx=(uv.iter().map(|p|p[0]).fold(f32::INFINITY,f32::min).clamp(0.0,1.0)*(w-1.0)).floor() as usize;
+        let maxx=(uv.iter().map(|p|p[0]).fold(f32::NEG_INFINITY,f32::max).clamp(0.0,1.0)*(w-1.0)).ceil() as usize;
+        let miny=(uv.iter().map(|p|p[1]).fold(f32::INFINITY,f32::min).clamp(0.0,1.0)*(h-1.0)).floor() as usize;
+        let maxy=(uv.iter().map(|p|p[1]).fold(f32::NEG_INFINITY,f32::max).clamp(0.0,1.0)*(h-1.0)).ceil() as usize;
+        for y in miny..=maxy{for x in minx..=maxx{
+            let q=[x as f32/(w-1.0),y as f32/(h-1.0)];
+            let b1=((q[0]-uv[0][0])*(uv[2][1]-uv[0][1])-(q[1]-uv[0][1])*(uv[2][0]-uv[0][0]))/area;
+            let b2=((uv[1][0]-uv[0][0])*(q[1]-uv[0][1])-(uv[1][1]-uv[0][1])*(q[0]-uv[0][0]))/area;
+            let b0=1.0-b1-b2;if b0< -1e-5||b1< -1e-5||b2< -1e-5{continue;}
+            let point=add(add(scale3(p0,b0),scale3(p1,b1)),scale3(p2,b2));
+            let ln=norm(add(add(scale3(low_normals[ids[0]],b0),scale3(low_normals[ids[1]],b1)),scale3(low_normals[ids[2]],b2)));
+            let tangent0=sub(raw_t,scale3(ln,dot(raw_t,ln)));let tangent=norm(tangent0);
+            let handed=if dot(cross(ln,tangent),raw_b)<0.0{-1.0}else{1.0};
+            let bitangent=scale3(norm(cross(ln,tangent)),handed);
+            let mut best:Option<(f32,[f32;3])>=None;
+            for sign in [1.0f32,-1.0f32]{
+                let origin=add(point,scale3(ln,settings.ray_epsilon*sign));
+                let direction=scale3(ln,-sign);
+                for ht in &high.triangles{
+                    let hi=[ht[0] as usize,ht[1] as usize,ht[2] as usize];
+                    if let Some((distance,u,v))=ray_triangle(origin,direction,high.positions[hi[0]],high.positions[hi[1]],high.positions[hi[2]]){
+                        if distance<=settings.max_ray_distance&&best.is_none_or(|(d,_)|distance<d){
+                            let a=1.0-u-v;
+                            let hn=norm(add(add(scale3(high_normals[hi[0]],a),scale3(high_normals[hi[1]],u)),scale3(high_normals[hi[2]],v)));
+                            best=Some((distance,hn));
+                        }
+                    }
+                }
+            }
+            if let Some((_,hn))=best{
+                let mut mapped=[dot(hn,tangent),dot(hn,bitangent),dot(hn,ln)];
+                if mapped[2]<0.0{mapped=scale3(mapped,-1.0);}
+                let mapped=norm(mapped);let i=(y*settings.width+x)*4;
+                image.pixels[i]=((mapped[0]*0.5+0.5)*255.0).round() as u8;
+                image.pixels[i+1]=((mapped[1]*0.5+0.5)*255.0).round() as u8;
+                image.pixels[i+2]=((mapped[2]*0.5+0.5)*255.0).round() as u8;image.pixels[i+3]=255;
+            }
+        }}
+    }
+    Ok(image)
+}
+
 /// Pack linear grayscale channels in glTF ORM order: R=AO, G=roughness, B=metallic.
 pub fn pack_orm(w:usize,h:usize,ao:&[u8],rough:&[u8],metal:&[u8],b:SculptBudget)->Result<RgbaImage,SculptError>{
     let n=w.checked_mul(h).ok_or(SculptError::BudgetExceeded("ORM pixel overflow"))?;
@@ -143,6 +243,7 @@ pub fn pack_orm(w:usize,h:usize,ao:&[u8],rough:&[u8],metal:&[u8],b:SculptBudget)
  #[test]fn displacement_is_non_destructive(){let m=quad();let before=m.clone();let h=[65535u16;4];let o=displace_height(&m,HeightMapView{width:2,height:2,samples:&h},1.,0.,SculptBudget::default()).unwrap();assert_eq!(m,before);assert!(o.positions.iter().all(|p|(p[2]-1.).abs()<1e-5));}
  #[test]fn uv_diagnostics_detect_degenerate(){let mut m=quad();m.uvs[2]=m.uvs[1];assert_eq!(inspect_uvs(&m).unwrap().degenerate_uv_triangles,1);}
  #[test]fn normal_preview_rasterizes(){let i=bake_object_normal_preview(&quad(),BakeSettings{width:16,height:16},SculptBudget::default()).unwrap();assert_eq!(i.pixels.len(),1024);assert!(i.pixels.iter().any(|v|*v>0));}
+ #[test]fn tangent_projection_bakes_flat_normal(){let m=quad();let img=bake_tangent_normal_map(&m,&m,ProjectionSettings{width:8,height:8,max_ray_distance:0.1,ray_epsilon:0.0001,max_triangle_tests:10000},SculptBudget::default()).unwrap();assert!(img.pixels.chunks_exact(4).any(|p|p[3]==255&&p[2]>240));}
  #[test]fn orm_channel_order(){let i=pack_orm(1,1,&[10],&[20],&[30],SculptBudget::default()).unwrap();assert_eq!(&i.pixels[..4],&[10,20,30,255]);}
  #[test]fn budget_rejects_large_mesh(){let mut b=SculptBudget::default();b.max_vertices=3;assert!(matches!(quad().validate(b),Err(SculptError::BudgetExceeded("vertex count"))));}
 }
