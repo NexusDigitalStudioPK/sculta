@@ -8,7 +8,8 @@ The opt-in crate `sculta-sculpt` is registered as a workspace member but remains
 2. **Height displacement** — bilinear sampling of a 16-bit height map using per-vertex UVs and area-weighted vertex normals; outputs a cloned mesh and leaves source data untouched.
 3. **UV diagnostics** — counts degenerate UV triangles and vertices outside the normalized tile.
 4. **Normal preview** — rasterizes interpolated object-space vertex normals into a UV image. This is a diagnostic preview, not a game-ready tangent-space map.
-5. **Tangent projection prototype** — a bounded brute-force CPU high-to-low ray/triangle projection can produce tangent-space normal maps for small/medium fixtures. It has an explicit triangle-test budget and no BVH acceleration or UV padding/dilation.\n6. **Ambient occlusion** — a deterministic cosine-weighted hemisphere sampler produces a grayscale AO map with explicit sample, radius and ray/triangle-test budgets. This brute-force reference is not yet suitable for large production meshes.
+5. **Tangent projection prototype** — a bounded brute-force CPU high-to-low ray/triangle projection can produce tangent-space normal maps for small/medium fixtures. It has an explicit triangle-test budget and no BVH acceleration or UV padding/dilation.
+6. **Ambient occlusion** — a deterministic cosine-weighted hemisphere sampler produces a grayscale AO map with explicit sample, radius and ray/triangle-test budgets. This brute-force reference is not yet suitable for large production meshes.
 7. **ORM packing** — combines precomputed AO, roughness and metallic byte channels into glTF ORM channel order.
 
 ## Not implemented yet
