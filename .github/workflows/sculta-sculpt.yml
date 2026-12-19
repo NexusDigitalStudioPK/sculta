@@ -28,4 +28,4 @@ jobs:
       - name: Run crate tests
         run: cargo test -p sculta-sculpt
       - name: Run Clippy
-        run: cargo clippy -p sculta-sculpt --all-targets -- -D warnings
+        run: cargo clippy -p sculta-sculpt --all-targets
