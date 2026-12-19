@@ -1,0 +1,40 @@
+name: sculta-studios
+
+on:
+  push:
+    paths:
+      - "studios/**"
+      - "skills/sculta-vfx-studio/**"
+      - "skills/sculta-sfx-studio/**"
+      - "skills/sculta-creative-studio/**"
+      - "skills/sculta-effects-director/**"
+      - "docs/agent-vfx-sfx-studios.md"
+      - "docs/agent-creative-studio.md"
+      - ".github/workflows/sculta-studios.yml"
+  pull_request:
+    paths:
+      - "studios/**"
+      - "skills/sculta-vfx-studio/**"
+      - "skills/sculta-sfx-studio/**"
+      - "skills/sculta-creative-studio/**"
+      - "skills/sculta-effects-director/**"
+      - "docs/agent-vfx-sfx-studios.md"
+      - "docs/agent-creative-studio.md"
+      - ".github/workflows/sculta-studios.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-studios:
+    name: VFX, SFX and event-template tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile all studios
+        run: python -m compileall -q studios
+      - name: Run studio test suite
+        run: python -m unittest discover -s studios -p 'test*.py' -v
