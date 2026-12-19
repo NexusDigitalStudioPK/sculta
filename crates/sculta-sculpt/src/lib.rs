@@ -62,7 +62,9 @@ fn sub(a:[f32;3],b:[f32;3])->[f32;3]{[a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
 fn cross(a:[f32;3],b:[f32;3])->[f32;3]{[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
 fn add(a:[f32;3],b:[f32;3])->[f32;3]{[a[0]+b[0],a[1]+b[1],a[2]+b[2]]}
 pub fn vertex_normals(m:&SculptMesh)->Result<Vec<[f32;3]>,SculptError>{
-    if m.positions.is_empty(){return Err(SculptError::EmptyMesh);}let mut ns=vec![[0.;3];m.positions.len()];
+    if m.positions.is_empty(){return Err(SculptError::EmptyMesh);}
+    for (ti,t) in m.triangles.iter().enumerate(){for &ix in t{if ix as usize>=m.positions.len(){return Err(SculptError::InvalidIndex{triangle:ti,index:ix});}}}
+    let mut ns=vec![[0.;3];m.positions.len()];
     for t in &m.triangles{let a=m.positions[t[0] as usize];let b=m.positions[t[1] as usize];let c=m.positions[t[2] as usize];let n=cross(sub(b,a),sub(c,a));for &ix in t{let i=ix as usize;ns[i]=add(ns[i],n);}}
     Ok(ns.into_iter().map(norm).collect())
 }
@@ -245,5 +247,7 @@ pub fn pack_orm(w:usize,h:usize,ao:&[u8],rough:&[u8],metal:&[u8],b:SculptBudget)
  #[test]fn normal_preview_rasterizes(){let i=bake_object_normal_preview(&quad(),BakeSettings{width:16,height:16},SculptBudget::default()).unwrap();assert_eq!(i.pixels.len(),1024);assert!(i.pixels.iter().any(|v|*v>0));}
  #[test]fn tangent_projection_bakes_flat_normal(){let m=quad();let img=bake_tangent_normal_map(&m,&m,ProjectionSettings{width:8,height:8,max_ray_distance:0.1,ray_epsilon:0.0001,max_triangle_tests:10000},SculptBudget::default()).unwrap();assert!(img.pixels.chunks_exact(4).any(|p|p[3]==255&&p[2]>240));}
  #[test]fn orm_channel_order(){let i=pack_orm(1,1,&[10],&[20],&[30],SculptBudget::default()).unwrap();assert_eq!(&i.pixels[..4],&[10,20,30,255]);}
+ #[test]fn projection_rejects_excessive_work(){let m=quad();let r=bake_tangent_normal_map(&m,&m,ProjectionSettings{width:32,height:32,max_ray_distance:1.0,ray_epsilon:0.001,max_triangle_tests:10},SculptBudget::default());assert!(matches!(r,Err(SculptError::BudgetExceeded("projection ray/triangle tests"))));}
+ #[test]fn vertex_normals_reject_invalid_indices(){let mut m=quad();m.triangles[0][0]=99;assert!(matches!(vertex_normals(&m),Err(SculptError::InvalidIndex{..})));}
  #[test]fn budget_rejects_large_mesh(){let mut b=SculptBudget::default();b.max_vertices=3;assert!(matches!(quad().validate(b),Err(SculptError::BudgetExceeded("vertex count"))));}
 }
