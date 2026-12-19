@@ -38,7 +38,7 @@ Set SCULTA_STUDIOS_OUTPUT to a writable root (default ./sculta-output). All serv
 
 Schema: sculta.vfx/1. A recipe defines simulation duration/FPS/frame count/resolution/grid; emitter rate, burst, lifetime, shape, position, velocity range, acceleration and drag; plus alpha/additive blend mode and normalized size/RGBA curves.
 
-Default exports: flipbook.png (straight-alpha RGBA texture atlas), preview_4view.png (2x2 sample frames), and effect.json (portable recipe and metadata). Optional adapter scaffolds: Roblox Luau ParticleEmitter, Godot tscn, Unity C# and Three.js config. These adapters map a subset of recipe properties; they are not complete native projects.
+Default exports: flipbook.png (straight-alpha RGBA texture atlas), preview_4view.png (2x2 sample frames), and effect.json (portable recipe and metadata). Optional adapter scaffolds: Roblox Luau ParticleEmitter, Godot tscn, Unity C#, Unreal Niagara JSON and Three.js config. These adapters map a subset of recipe properties; they are not complete native projects.
 
 Example recipe: ../examples/universal-studios/vfx/energy-burst.json.
 
