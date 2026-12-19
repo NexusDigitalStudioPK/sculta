@@ -22,7 +22,7 @@ def invoke(name,args):
  if name=="frame_at": return review.frame_at(args["file"],args["at"],args.get("crop_box"))
  raise ValueError("Unknown tool: "+name)
 def send(message):
- sys.stdout.write(json.dumps(message,separators=(",",":"))+"\\n"); sys.stdout.flush()
+ sys.stdout.write(json.dumps(message,separators=(",",":"))+"\n"); sys.stdout.flush()
 def main():
  for line in sys.stdin:
   if not line.strip(): continue
