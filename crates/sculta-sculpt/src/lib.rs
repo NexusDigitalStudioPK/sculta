@@ -231,6 +231,86 @@ pub fn bake_tangent_normal_map(
     Ok(image)
 }
 
+
+#[derive(Debug,Clone,Copy,PartialEq)]
+pub struct AoSettings{
+    pub width:usize,pub height:usize,pub samples:usize,pub radius:f32,pub ray_epsilon:f32,
+    /// Hard upper bound on brute-force AO ray/triangle tests.
+    pub max_triangle_tests:usize,
+}
+#[derive(Debug,Clone,PartialEq,Eq)]
+pub struct GrayImage{pub width:usize,pub height:usize,pub pixels:Vec<u8>}
+fn radical_inverse(mut bits:u32)->f32{
+    bits=bits.rotate_right(16);bits=((bits&0x5555_5555)<<1)|((bits&0xAAAA_AAAA)>>1);
+    bits=((bits&0x3333_3333)<<2)|((bits&0xCCCC_CCCC)>>2);
+    bits=((bits&0x0F0F_0F0F)<<4)|((bits&0xF0F0_F0F0)>>4);
+    bits=((bits&0x00FF_00FF)<<8)|((bits&0xFF00_FF00)>>8);
+    bits as f32*2.3283064365386963e-10
+}
+/// Generate a deterministic cosine-weighted ambient-occlusion map from high-mesh ray hits.
+/// This reference path is brute-force and requires a strict triangle-test budget.
+pub fn bake_ambient_occlusion(high:&SculptMesh,low:&SculptMesh,settings:AoSettings,b:SculptBudget)->Result<GrayImage,SculptError>{
+    high.validate(b)?;low.validate(b)?;
+    if settings.width<2||settings.height<2||settings.samples==0||!settings.radius.is_finite()
+        ||!settings.ray_epsilon.is_finite()||settings.radius<=0.0||settings.ray_epsilon<0.0{
+        return Err(SculptError::InvalidDimensions);
+    }
+    let pixels=settings.width.checked_mul(settings.height).ok_or(SculptError::BudgetExceeded("AO pixel overflow"))?;
+    let tests=pixels.checked_mul(settings.samples).and_then(|n|n.checked_mul(high.triangles.len()))
+        .ok_or(SculptError::BudgetExceeded("AO test count overflow"))?;
+    if tests>settings.max_triangle_tests{return Err(SculptError::BudgetExceeded("AO ray/triangle tests"));}
+    let high_normals=vertex_normals(high)?;let low_normals=vertex_normals(low)?;
+    let memory=high.storage_bytes()?.checked_add(low.storage_bytes()?)
+        .and_then(|n|high_normals.len().checked_mul(12).and_then(|x|n.checked_add(x)))
+        .and_then(|n|low_normals.len().checked_mul(12).and_then(|x|n.checked_add(x)))
+        .and_then(|n|pixels.checked_add(n)).ok_or(SculptError::BudgetExceeded("AO memory estimate overflow"))?;
+    if memory>b.max_resident_bytes{return Err(SculptError::BudgetExceeded("AO peak resident bytes"));}
+    let mut image=GrayImage{width:settings.width,height:settings.height,pixels:vec![255;pixels]};
+    let w=settings.width as f32;let h=settings.height as f32;
+    for tri in &low.triangles{
+        let ids=[tri[0] as usize,tri[1] as usize,tri[2] as usize];let uv=[low.uvs[ids[0]],low.uvs[ids[1]],low.uvs[ids[2]]];
+        let area=(uv[1][0]-uv[0][0])*(uv[2][1]-uv[0][1])-(uv[1][1]-uv[0][1])*(uv[2][0]-uv[0][0]);
+        if area.abs()<1e-12{continue;}
+        let p0=low.positions[ids[0]];let p1=low.positions[ids[1]];let p2=low.positions[ids[2]];
+        let e1=sub(p1,p0);let e2=sub(p2,p0);let du1=[uv[1][0]-uv[0][0],uv[1][1]-uv[0][1]];
+        let du2=[uv[2][0]-uv[0][0],uv[2][1]-uv[0][1]];let det=du1[0]*du2[1]-du1[1]*du2[0];
+        if det.abs()<1e-12{continue;}let inv=1.0/det;
+        let raw_t=scale3(sub(scale3(e1,du2[1]),scale3(e2,du1[1])),inv);
+        let raw_b=scale3(sub(scale3(e2,du1[0]),scale3(e1,du2[0])),inv);
+        let minx=(uv.iter().map(|p|p[0]).fold(f32::INFINITY,f32::min).clamp(0.0,1.0)*(w-1.0)).floor() as usize;
+        let maxx=(uv.iter().map(|p|p[0]).fold(f32::NEG_INFINITY,f32::max).clamp(0.0,1.0)*(w-1.0)).ceil() as usize;
+        let miny=(uv.iter().map(|p|p[1]).fold(f32::INFINITY,f32::min).clamp(0.0,1.0)*(h-1.0)).floor() as usize;
+        let maxy=(uv.iter().map(|p|p[1]).fold(f32::NEG_INFINITY,f32::max).clamp(0.0,1.0)*(h-1.0)).ceil() as usize;
+        for y in miny..=maxy{for x in minx..=maxx{
+            let q=[x as f32/(w-1.0),y as f32/(h-1.0)];
+            let b1=((q[0]-uv[0][0])*(uv[2][1]-uv[0][1])-(q[1]-uv[0][1])*(uv[2][0]-uv[0][0]))/area;
+            let b2=((uv[1][0]-uv[0][0])*(q[1]-uv[0][1])-(uv[1][1]-uv[0][1])*(q[0]-uv[0][0]))/area;
+            let b0=1.0-b1-b2;if b0< -1e-5||b1< -1e-5||b2< -1e-5{continue;}
+            let point=add(add(scale3(p0,b0),scale3(p1,b1)),scale3(p2,b2));
+            let n=norm(add(add(scale3(low_normals[ids[0]],b0),scale3(low_normals[ids[1]],b1)),scale3(low_normals[ids[2]],b2)));
+            let tangent=norm(sub(raw_t,scale3(n,dot(raw_t,n))));
+            let handed=if dot(cross(n,tangent),raw_b)<0.0{-1.0}else{1.0};
+            let bitangent=scale3(norm(cross(n,tangent)),handed);let origin=add(point,scale3(n,settings.ray_epsilon));
+            let mut hits=0usize;
+            for sample in 0..settings.samples{
+                let u=(sample as f32+0.5)/settings.samples as f32;let v=radical_inverse(sample as u32);
+                let radius=u.sqrt();let phi=std::f32::consts::TAU*v;let z=(1.0-u).sqrt();
+                let dir=norm(add(add(scale3(tangent,radius*phi.cos()),scale3(bitangent,radius*phi.sin())),scale3(n,z)));
+                let mut blocked=false;
+                for ht in &high.triangles{
+                    let hi=[ht[0] as usize,ht[1] as usize,ht[2] as usize];
+                    if let Some((distance,_,_))=ray_triangle(origin,dir,high.positions[hi[0]],high.positions[hi[1]],high.positions[hi[2]]){
+                        if distance<=settings.radius{blocked=true;break;}
+                    }
+                }
+                if blocked{hits+=1;}
+            }
+            image.pixels[y*settings.width+x]=(((settings.samples-hits) as f32/settings.samples as f32)*255.0).round() as u8;
+        }}
+    }
+    Ok(image)
+}
+
 /// Pack linear grayscale channels in glTF ORM order: R=AO, G=roughness, B=metallic.
 pub fn pack_orm(w:usize,h:usize,ao:&[u8],rough:&[u8],metal:&[u8],b:SculptBudget)->Result<RgbaImage,SculptError>{
     let n=w.checked_mul(h).ok_or(SculptError::BudgetExceeded("ORM pixel overflow"))?;
@@ -247,6 +327,8 @@ pub fn pack_orm(w:usize,h:usize,ao:&[u8],rough:&[u8],metal:&[u8],b:SculptBudget)
  #[test]fn normal_preview_rasterizes(){let i=bake_object_normal_preview(&quad(),BakeSettings{width:16,height:16},SculptBudget::default()).unwrap();assert_eq!(i.pixels.len(),1024);assert!(i.pixels.iter().any(|v|*v>0));}
  #[test]fn tangent_projection_bakes_flat_normal(){let m=quad();let img=bake_tangent_normal_map(&m,&m,ProjectionSettings{width:8,height:8,max_ray_distance:0.1,ray_epsilon:0.0001,max_triangle_tests:10000},SculptBudget::default()).unwrap();assert!(img.pixels.chunks_exact(4).any(|p|p[3]==255&&p[2]>240));}
  #[test]fn orm_channel_order(){let i=pack_orm(1,1,&[10],&[20],&[30],SculptBudget::default()).unwrap();assert_eq!(&i.pixels[..4],&[10,20,30,255]);}
+ #[test]fn ambient_occlusion_flat_plane_is_open(){let m=quad();let img=bake_ambient_occlusion(&m,&m,AoSettings{width:8,height:8,samples:4,radius:1.0,ray_epsilon:0.001,max_triangle_tests:10000},SculptBudget::default()).unwrap();assert!(img.pixels.iter().any(|v|*v==255));}
+ #[test]fn ambient_occlusion_rejects_excessive_work(){let m=quad();let r=bake_ambient_occlusion(&m,&m,AoSettings{width:8,height:8,samples:16,radius:1.0,ray_epsilon:0.001,max_triangle_tests:1},SculptBudget::default());assert!(matches!(r,Err(SculptError::BudgetExceeded("AO ray/triangle tests"))));}
  #[test]fn projection_rejects_excessive_work(){let m=quad();let r=bake_tangent_normal_map(&m,&m,ProjectionSettings{width:32,height:32,max_ray_distance:1.0,ray_epsilon:0.001,max_triangle_tests:10},SculptBudget::default());assert!(matches!(r,Err(SculptError::BudgetExceeded("projection ray/triangle tests"))));}
  #[test]fn vertex_normals_reject_invalid_indices(){let mut m=quad();m.triangles[0][0]=99;assert!(matches!(vertex_normals(&m),Err(SculptError::InvalidIndex{..})));}
  #[test]fn budget_rejects_large_mesh(){let mut b=SculptBudget::default();b.max_vertices=3;assert!(matches!(quad().validate(b),Err(SculptError::BudgetExceeded("vertex count"))));}
