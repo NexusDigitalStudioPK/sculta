@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sculta-game-studios"
+version = "0.2.0"
+description = "Dependency-free universal VFX and SFX recipe compilers with stdio MCP servers"
+requires-python = ">=3.10"
+dependencies = []
+license = { text = "MIT" }
+
+[project.scripts]
+sculta-vfx-mcp = "studios.vfx.mcp_server:main"
+sculta-sfx-mcp = "studios.sfx.mcp_server:main"
+
+[tool.setuptools.packages.find]
+include = ["studios*"]
