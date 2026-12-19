@@ -31,6 +31,11 @@
 - [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md): Independent geometric, slicer, Blender import, fuzz, and MCP verification
 - [docs/EXTENDED_BENCHMARK_REPORT.md](docs/EXTENDED_BENCHMARK_REPORT.md): Full 12-model / 9-lab cross-lab & reasoning-effort scaling study
 
+- [Universal VFX/SFX MCP guide](docs/agent-universal-vfx-sfx-mcp.md): Four-tool headless MCP servers, engine-agnostic recipes, flipbook/WAV/OGG exporters, inspection and transactions
+- [Universal VFX MCP Skill](skills/sculta-universal-vfx-mcp/SKILL.md): Portable particle recipes, RGBA flipbook + four-view preview and optional engine adapters
+- [Universal SFX MCP Skill](skills/sculta-universal-sfx-mcp/SKILL.md): Layered procedural sound recipes, PCM WAV/OGG export and objective audio inspection
+- [MCP stdio runtime](studios/mcp_stdio.py): Shared minimal JSON-RPC transport, discovery/legacy handshake and explicit project transactions
+
 ## Quick Commands
 
 ```bash
