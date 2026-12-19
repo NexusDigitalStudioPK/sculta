@@ -12,12 +12,14 @@ This crate is deliberately excluded from workspace `default-members`; it does no
 - UV-space object-space normal preview rasterization.
 - A bounded brute-force high-to-low tangent-space normal projection baker with ray-distance and triangle-test budgets.
 - A deterministic cosine-weighted ambient-occlusion baker with radius, sample-count and ray/triangle-test budgets.
+- Mesh topology diagnostics: boundary/manifold/non-manifold edges, degenerate faces, isolated vertices and connected components.
+- Non-destructive Taubin smoothing with optional boundary locking, retained UVs/topology and conservative peak-memory estimation.
 - ORM channel packing in glTF order: R=AO, G=roughness, B=metallic.
 - Unit tests for displacement, source immutability, UV diagnostics, rasterization, tangent projection, ORM packing and budget rejection.
 
 ## Not implemented yet
 
-This is not a full digital sculptor or a high-to-low bake engine. It does not yet provide dynamic topology, remeshing, quad retopology, cage-based projection, curvature generation, texture dilation, image file decoding/encoding, LOD simplification, GLB material wiring, GPU acceleration or browser workers. The normal preview is object-space and should not be presented as a game-ready tangent-space normal map. The projection baker is a CPU reference implementation using brute-force ray/triangle tests; it is intended for small/medium fixtures, has no BVH acceleration, and does not perform UV padding/dilation. ORM packing combines supplied channel buffers; it does not generate AO, roughness or metallic data.
+This is not a full digital sculptor or a complete production bake engine. It does not yet provide dynamic topology, remeshing, quad retopology, cage-based projection, curvature generation, texture dilation, image file decoding/encoding, LOD simplification, GLB material wiring, GPU acceleration or browser workers. Taubin smoothing is a neighbor-based geometry filter; it does not repair topology or replace remeshing. The normal preview is object-space and should not be presented as a game-ready tangent-space normal map. The projection baker is a CPU reference implementation using brute-force ray/triangle tests; it is intended for small/medium fixtures, has no BVH acceleration, and does not perform UV padding/dilation. ORM packing combines supplied channel buffers; it does not generate AO, roughness or metallic data.
 
 
 ## Tangent-space projection prototype
