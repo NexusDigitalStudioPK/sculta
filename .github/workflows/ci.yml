@@ -81,3 +81,22 @@ jobs:
         run: cargo build --locked --release -p sculta-cli
       - name: Verify analytic B-Rep STEP exports with OpenCASCADE
         run: uv run --python 3.12 --with cadquery-ocp python bench/verify_occt_step.py --suite
+
+  source-zip:
+    name: Complete Sculta source ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build complete source archive
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix=sculta/ HEAD > dist/sculta-universal-vfx-sfx-complete.zip
+          sha256sum dist/sculta-universal-vfx-sfx-complete.zip > dist/sculta-universal-vfx-sfx-complete.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sculta-universal-vfx-sfx-complete-source
+          path: |
+            dist/sculta-universal-vfx-sfx-complete.zip
+            dist/sculta-universal-vfx-sfx-complete.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
