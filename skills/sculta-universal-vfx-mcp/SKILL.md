@@ -1,6 +1,6 @@
 ---
 name: sculta-universal-vfx-mcp
-description: Author engine-neutral particle recipes and compile them into transparent PNG flipbooks, four-frame previews and optional Roblox, Godot, Unity or Three.js adapter scaffolds.
+description: Author engine-neutral particle recipes and compile them into transparent PNG flipbooks, four-frame previews and optional Roblox, Godot, Unity, Unreal Niagara and Three.js adapter scaffolds.
 ---
 
 # Sculta Universal VFX MCP
@@ -28,10 +28,10 @@ Curve points must cover 0..1 with strictly increasing times. Safety limits: 1,50
 3. Use tx(action=checkpoint) before edits. Roll back by checkpoint_id or commit after approval.
 4. Call export with project_id and a relative output_dir. Default outputs: flipbook.png, effect.json and preview_4view.png.
 5. Inspect preview_4view.png visually; it is a four-frame contact sheet, not proof the full animation is seamless.
-6. Keep effect.json as portable master. Add target=roblox, godot, unity or threejs only when a scaffold helps.
+6. Keep effect.json as portable master. Add target=roblox, godot, unity, unreal or threejs only when a scaffold helps.
 
 All filesystem paths are restricted to SCULTA_STUDIOS_OUTPUT (default ./sculta-output).
 
 ## Output honesty
 
-PNG is a standard straight-alpha RGBA atlas. Adapters are partial starter mappings, not complete engine projects or identical renderers. Tune and QA texture animation, emitter shape, blend mode, lighting and scale in the target engine.
+PNG is a standard straight-alpha RGBA atlas. Adapters are partial starter mappings, including an Unreal Niagara JSON scaffold; they are not complete engine projects or identical renderers. Tune and QA texture animation, emitter shape, blend mode, lighting and scale in the target engine.
