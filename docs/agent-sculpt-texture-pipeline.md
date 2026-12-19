@@ -8,18 +8,18 @@ The opt-in crate `sculta-sculpt` is registered as a workspace member but remains
 2. **Height displacement** — bilinear sampling of a 16-bit height map using per-vertex UVs and area-weighted vertex normals; outputs a cloned mesh and leaves source data untouched.
 3. **UV diagnostics** — counts degenerate UV triangles and vertices outside the normalized tile.
 4. **Normal preview** — rasterizes interpolated object-space vertex normals into a UV image. This is a diagnostic preview, not a game-ready tangent-space map.
-5. **Tangent projection prototype** — a bounded brute-force CPU high-to-low ray/triangle projection can produce tangent-space normal maps for small/medium fixtures. It has an explicit triangle-test budget and no BVH acceleration or UV padding/dilation.
-6. **ORM packing** — combines precomputed AO, roughness and metallic byte channels into glTF ORM channel order.
+5. **Tangent projection prototype** — a bounded brute-force CPU high-to-low ray/triangle projection can produce tangent-space normal maps for small/medium fixtures. It has an explicit triangle-test budget and no BVH acceleration or UV padding/dilation.\n6. **Ambient occlusion** — a deterministic cosine-weighted hemisphere sampler produces a grayscale AO map with explicit sample, radius and ray/triangle-test budgets. This brute-force reference is not yet suitable for large production meshes.
+7. **ORM packing** — combines precomputed AO, roughness and metallic byte channels into glTF ORM channel order.
 
 ## Not implemented yet
 
-The crate does not yet provide dynamic topology, quad retopology, cage-based projection, AO/curvature generation, texture padding/dilation, image file decoding/encoding, LOD simplification, GLB material wiring, GPU acceleration, browser workers or a CLI/MCP tool. ORM packing combines existing channel buffers; it does not generate the channels.
+The crate does not yet provide dynamic topology, quad retopology, cage-based projection, curvature generation, texture padding/dilation, image file decoding/encoding, LOD simplification, GLB material wiring, GPU acceleration, browser workers or a CLI/MCP tool. ORM packing combines existing channel buffers; it does not generate the channels.
 
 ## Next implementation gates
 
 - Add real image decode/encode with strict decoded-memory limits and format tests.
 - Add BVH acceleration, cage controls, UV padding/dilation and deterministic golden-image fixtures to the tangent-space projection prototype.
-- Generate AO and curvature from validated geometry.
+- Add BVH acceleration and golden-image AO fixtures; implement curvature generation from validated geometry.
 - Add LOD simplification and geometric error reporting.
 - Wire generated maps into the existing GLB material/export path with round-trip fixtures.
 - Add optional wgpu acceleration only after CPU parity tests and benchmark evidence.
