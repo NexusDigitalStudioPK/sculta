@@ -66,7 +66,13 @@ def _start(args: dict[str, Any]) -> dict[str, Any]:
     PAGE = CONTEXT.pages[0] if CONTEXT.pages else CONTEXT.new_page()
     url = args.get("url")
     if url:
-        PAGE.goto(url, wait_until="domcontentloaded", timeout=45000)
+        parsed = urlparse(str(url))
+        if parsed.scheme not in {"http", "https"}:
+            CONTEXT.close()
+            driver.stop()
+            CONTEXT = PAGE = BROWSER = None
+            raise ValueError("url must use http or https")
+        PAGE.goto(str(url), wait_until="domcontentloaded", timeout=45000)
     return {"running": True, "url": PAGE.url, "title": PAGE.title(),
             "profile": str(profile), "window_minimized": bool(args.get("minimized", True)),
             "mouse_isolation": "Playwright browser protocol; no OS pointer injection"}
