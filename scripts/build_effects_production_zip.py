@@ -19,11 +19,11 @@ FILES = (
     "skills/sculta-effects-director", "skills/sculta-bloxbot-effects",
     "skills/sculta-vfx-sfx-review", "skills/sculta-vfx-studio",
     "skills/sculta-sfx-studio", "skills/sculta-universal-vfx-mcp",
-    "skills/sculta-universal-sfx-mcp",
+    "skills/sculta-universal-sfx-mcp", "skills/sculta-agent-chrome",
     "docs/effects-pipeline-architecture.md", "docs/effects-quality-standard.md",
     "docs/agent-vfx-sfx-studios.md", "docs/agent-universal-vfx-sfx-mcp.md",
     "docs/agent-setup.md", "studios/README.md",
-    "scripts/build_universal_studios_zipapp.py",
+    "scripts/build_universal_studios_zipapp.py", "scripts/build_effects_production_zip.py",
 )
 
 def iter_files():
