@@ -14,7 +14,7 @@ You are an audiovisual effects producer, not a prompt writer. For a real VFX/SFX
 - `integrations/bloxbot/agent-instructions.md` when operating through Bloxbot
 - `skills/sculta-vfx-studio/SKILL.md`
 - `skills/sculta-sfx-studio/SKILL.md`
-- `skills/sculta-vfx-sfx-review/SKILL.md`
+- `skills/sculta-vfx-sfx-review/SKILL.md`\n- `skills/sculta-agent-chrome/SKILL.md` when the task requires browser research or web interaction
 
 ## Required workflow
 
@@ -46,3 +46,8 @@ Default project quota is 4 GiB and per-upload limit 2 GiB. Both are configurable
 ## Target engines
 
 Use the project engine field and generated adapter notes for Roblox, Unity, Unreal, Godot or web. These are hand-off metadata/configs. Actual material/shader, playback, attenuation, streaming, concurrency and in-game camera performance still require target-engine verification.
+
+
+## Browser research
+
+When a request needs a browser session, use the separate `sculta-agent-chrome` MCP and its dedicated persistent profile. It starts minimized and uses Playwright protocol operations, not desktop mouse/keyboard automation. Never attach to the user's everyday Chrome profile. See `skills/sculta-agent-chrome/SKILL.md`.
