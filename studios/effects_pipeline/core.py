@@ -536,11 +536,17 @@ class EffectsPipeline:
         receipts = [_receipt(p, project_dir) for p in outputs if p.is_file()]
         if not receipts:
             raise RuntimeError(f"renderer returned no output files for layer {layer['name']}")
+        size_checks = []
+        if source["type"] != "imported":
+            for output in outputs:
+                if output.is_file() and self._is_final_generated_media(output):
+                    size_checks.append({"path": output.relative_to(project_dir).as_posix(),
+                                        **self._validate_final_media_size(output, f"{layer['kind']} layer '{layer['name']}'")})
         mix_gain = float(layer.get("render", {}).get("mixGain", 1.0)) if source["type"] == "imported" else 1.0
         return {"layerId": layer["id"], "kind": layer["kind"], "name": layer["name"],
                 "startSeconds": layer["startSeconds"], "durationSeconds": layer["durationSeconds"],
                 "source": source, "quality": quality, "mixGain": mix_gain, "assets": receipts,
-                "renderedAt": _utc()}
+                "mediaSizeChecks": size_checks, "renderedAt": _utc()}
 
     def _build_mixdown(self, project: dict[str, Any], rendered_layers: list[dict[str, Any]]) -> dict[str, Any] | None:
         project_dir = self._project_dir(project["id"])
