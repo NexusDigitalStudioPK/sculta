@@ -1,6 +1,6 @@
 ---
 name: sculta-agent-chrome
-description: Use a separate, persistent, background Chrome window for agent browser work without controlling the user's normal Chrome or physical mouse.
+description: Run isolated, persistent browser research or web automation for Sculta workflows. Use when a task requires a dedicated agent browser session; do not use for ordinary web research that needs no browser interaction or to control the user's everyday Chrome.
 ---
 
 # Sculta Agent Chrome
