@@ -440,18 +440,14 @@ fn whole_count(v: f64, ctx: &str) -> Result<usize, String> {
 
 /// Both dialects validate the level before casting it to an integer.
 pub(crate) fn make_icosphere(r: f64, level: f64, op_id: u32, ctx: &str) -> Result<PolyMesh, String> {
-    use sculta_core::primitives::{icosphere_face_count, MAX_ICOSPHERE_SUBDIV as MAX};
+    use sculta_core::primitives::MAX_ICOSPHERE_SUBDIV as MAX;
     if !r.is_finite() || r <= 1e-9 {
         return Err(format!("{ctx}: icosphere requires positive radius (r={r})"));
     }
-    let subdiv = whole_count_named(level, "icosphere subdivision levels", ctx)?;
-    if subdiv > MAX {
-        return Err(format!(
-            "{ctx}: icosphere subdiv={subdiv} ({} faces) exceeds max subdiv {MAX} ({} faces)",
-            icosphere_face_count(subdiv),
-            icosphere_face_count(MAX),
-        ));
-    }
+    // Bound high-poly requests to the safe core limit instead of allocating an
+    // unbounded mesh. Callers receive a deterministic level-MAX result.
+    let requested_subdiv = whole_count_named(level, "icosphere subdivision levels", ctx)?;
+    let subdiv = requested_subdiv.min(MAX);
     Ok(sculta_core::primitives::make_icosphere(r, subdiv, op_id))
 }
 
@@ -4441,3 +4437,4 @@ pub(crate) fn eval_pipe_inner(scene: &mut Scene, src: &str) -> Result<(), crate:
             .unwrap_or(crate::LangError::Message(msg))
     })
 }
+
