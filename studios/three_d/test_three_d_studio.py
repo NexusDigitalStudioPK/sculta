@@ -38,9 +38,12 @@ class ThreeDStudioTests(unittest.TestCase):
                     (Path(cwd) / filename).write_bytes(b"test-asset")
                 return SimpleNamespace(returncode=0, stdout="OK", stderr="")
 
-            with patch("studios.three_d.three_d_studio.subprocess.run", side_effect=fake_run):
+            with patch("studios.three_d.three_d_studio.subprocess.run", side_effect=fake_run), \
+                 patch("studios.three_d.three_d_studio.validate_final_media") as validate_media:
                 result = generate_model("body = box(1, 1, 1)", root / "generated", str(binary))
 
+            self.assertEqual(validate_media.call_count, 1)
+            self.assertEqual(validate_media.call_args.args[0].name, "asset.glb")
             self.assertEqual(result["status"], "generated")
             self.assertEqual(len(result["outputs"]), 3)
             self.assertEqual(len(result["studioManifest"]["sha256"]), 64)
