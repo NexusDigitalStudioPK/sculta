@@ -28,7 +28,7 @@ from pathlib import Path, PurePath
 from typing import Any, BinaryIO, Iterable
 
 from studios.mcp_stdio import output_root, write_json
-from studios.media_policy import validate_final_media
+from studios.media_policy import minimum_duration_seconds, validate_final_media
 from studios.sfx.sfx_studio import DEFAULTS as SFX_DEFAULTS, PRESETS as SFX_PRESETS, generate_sound
 from studios.sfx.universal_sfx import DEFAULT_RECIPE as DEFAULT_SFX_RECIPE, export_recipe as export_sfx_recipe
 from studios.template_catalog import load_template, template_ids
@@ -304,6 +304,14 @@ class EffectsPipeline:
             clean_params = defaults
         if not math.isfinite(layer_duration) or not .05 <= layer_duration <= MAX_TIMELINE_SECONDS:
             raise ValueError(f"layer duration must be .05..{MAX_TIMELINE_SECONDS} seconds")
+        if kind == "sfx":
+            minimum_sfx_seconds = minimum_duration_seconds(int(clean_params["sample_rate"]))
+            if layer_duration < minimum_sfx_seconds:
+                raise ValueError(
+                    f"SFX layer '{layer_name}' is too short for the 50 MB final-media rule at "
+                    f"{clean_params['sample_rate']} Hz mono 16-bit PCM; it needs at least "
+                    f"{minimum_sfx_seconds:.2f} seconds of genuine audio. Do not pad with silence or repeats."
+                )
         if start + layer_duration > MAX_TIMELINE_SECONDS:
             raise ValueError("layer end exceeds the project timeline safety limit")
         layer = {"id": str(uuid.uuid4()), "kind": kind, "name": layer_name, "enabled": True,
@@ -1025,7 +1033,10 @@ class EffectsPipeline:
                 "limits": {"maxLayers": MAX_LAYERS, "maxProjectBytes": MAX_PROJECT_BYTES,
                            "maxUploadBytes": MAX_UPLOAD_BYTES, "maxTimelineSeconds": MAX_TIMELINE_SECONDS,
                            "minFinalMediaBytes": MIN_FINAL_MEDIA_BYTES,
-                           "minFinalMediaMiB": round(MIN_FINAL_MEDIA_BYTES / 1024**2, 2)}}
+                           "minFinalMediaMiB": round(MIN_FINAL_MEDIA_BYTES / 1024**2, 2),
+                           "minSfxDurationSeconds": {
+                               str(rate): round(minimum_duration_seconds(rate), 2) for rate in (22050, 44100, 48000)
+                           }}}
 
     def file_path(self, relative_path: str) -> Path:
         candidate = (self.output_root / relative_path).resolve(strict=True)
