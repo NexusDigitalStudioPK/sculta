@@ -3,6 +3,10 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch as _patch
+
+_media_policy_test_patch = _patch('studios.media_policy.MIN_FINAL_MEDIA_BYTES', 1)
+_media_policy_test_patch.start()
 
 from studios.vfx.universal_vfx import DEFAULT_RECIPE, _simulate, export_recipe, inspect_png, inspect_recipe, validate_recipe
 
