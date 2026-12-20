@@ -51,6 +51,21 @@ label{color:#9eb0c8;font-size:10px;letter-spacing:.06em;text-transform:uppercase
 @media(max-width:1080px){.app{grid-template-columns:220px minmax(340px,1fr)}.inspector{grid-column:1/-1}.side{grid-row:1/3}}
 @media(max-width:730px){.top{padding:0 12px}.top .badge{display:none}.app{padding:8px;gap:8px}.panel{padding:11px}.stage{min-height:190px}.track{grid-template-columns:100px 1fr}.ruler{padding-left:108px}}
 
+
+/* Rendered media browser: show the actual VFX artwork and playable SFX */
+.results{min-width:0}.results #assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;max-height:560px;overflow:auto;padding:2px}
+.result-card{min-width:0;border:1px solid #2b3e56;background:linear-gradient(150deg,#101c2b,#0b131f);border-radius:10px;padding:10px;box-shadow:0 5px 18px #0003}
+.result-card-head{display:flex;align-items:center;gap:7px;margin-bottom:9px;font-size:11px;min-width:0}.result-card-head>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result-kind{font-size:9px;font-weight:900;letter-spacing:.12em;border-radius:5px;padding:4px 6px}.vfx-kind{color:#9ad8ff;background:#15334a}.sfx-kind{color:#d0b6ff;background:#30244b}.mix-kind{color:#9be4c0;background:#18392f}
+.visual-preview{height:150px;display:grid;place-items:center;overflow:hidden;border:1px solid #263a51;border-radius:8px;background:repeating-conic-gradient(#182536 0% 25%,#101a28 0% 50%) 50%/18px 18px}
+.visual-preview img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto}.no-preview{height:90px;display:grid;place-items:center;color:#9aabc0;font-size:10px;text-align:center;background:#0a121e;border-radius:8px}
+.result-audio{width:100%;height:38px;margin:8px 0;accent-color:#8b76e8}
+.result-assets{display:flex;flex-direction:column;gap:5px;margin-top:8px;max-height:110px;overflow:auto}
+.asset-link{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#a9c9ed;text-decoration:none;font-size:9px;padding:6px 7px;border-radius:6px;background:#0a1421;border:1px solid #22354b}
+.asset-link span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.asset-link b{white-space:nowrap;color:#8eabc9}
+.asset-link:hover{border-color:#5b9ee5;background:#11233a}
+@media(max-width:730px){.results #assets{grid-template-columns:1fr}.visual-preview{height:130px}}
+
 </style></head><body>
 <header class="top"><div class="brand">SCULTA <span>◆</span> EFFECTS</div><span class="muted tiny">Human + Agent Production Studio</span><div class="spacer"></div><span id="serverStatus" class="muted tiny">Connecting…</span><span class="badge">VFX / SFX · Shared workspace</span></header>
 <div class="app">
@@ -73,7 +88,7 @@ label{color:#9eb0c8;font-size:10px;letter-spacing:.06em;text-transform:uppercase
 var $=function(id){return document.getElementById(id)},TOKEN=new URLSearchParams(location.search).get('token')||localStorage.getItem('scultaEffectsToken')||'',S={catalog:null,projects:[],project:null,layer:null,result:null,job:null,images:{},playing:false,time:0,last:0,raf:0};
 function api(path,opts){opts=opts||{};opts.headers=opts.headers||{};if(TOKEN)opts.headers['Authorization']='Bearer '+TOKEN;if(opts.body&&typeof opts.body==='string')opts.headers['Content-Type']='application/json';return fetch(path,opts).then(function(r){return r.text().then(function(t){var d=t;try{d=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d})})}
 function msg(t,bad){var e=$('toast');e.textContent=t;e.style.borderColor=bad?'#aa5360':'#46668e';e.classList.remove('hidden');clearTimeout(msg.timer);msg.timer=setTimeout(function(){e.classList.add('hidden')},4200)}
-function fileUrl(url){return TOKEN?url+(url.indexOf('?')<0?'?':'&')+'token='+encodeURIComponent(TOKEN):url}
+function fileUrl(url){if(!url)return '#';try{var u=new URL(url,location.href);if((u.hostname==='127.0.0.1'||u.hostname==='localhost'||u.hostname==='::1')&&u.port==='8765'&&location.port!=='8765'){u.host=location.host;u.protocol=location.protocol}if(TOKEN)u.searchParams.set('token',TOKEN);return u.href}catch(e){return url}}
 function size(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function init(){if(new URLSearchParams(location.search).get('token')){localStorage.setItem('scultaEffectsToken',TOKEN);history.replaceState(null,'',location.pathname)}api('/api/catalog').then(function(c){S.catalog=c;$('templateCount').textContent=c.templates.length;c.templates.forEach(function(t){var o=document.createElement('option');o.value=t.id;o.textContent=t.id.replace(/-/g,' ');$('template').append(o)});c.vfx.forEach(function(v){var o=document.createElement('option');o.value=v.id;o.textContent=v.id;$('vfxPreset').append(o)});c.sfx.forEach(function(v){var o=document.createElement('option');o.value=v.id;o.textContent=v.id;$('sfxPreset').append(o)});$('serverStatus').textContent='Local pipeline online';return refreshProjects()}).then(function(){var id=localStorage.getItem('sculta-effects-project');if(id&&S.projects.some(function(p){return p.id===id}))return openProject(id);if(S.projects.length)return openProject(S.projects[0].id)}).catch(function(e){$('serverStatus').textContent='Offline';msg(e.message,true)})}
@@ -88,7 +103,32 @@ function saveLayer(){var l=S.project.layers.find(function(x){return x.id===S.lay
 function deleteLayer(){var id=S.layer;if(!id)return;api('/api/projects/'+S.project.id+'/layers/'+id,{method:'DELETE'}).then(function(){S.layer=null;return openProject(S.project.id)}).then(function(){$('editor').classList.add('hidden');$('noLayer').classList.remove('hidden');msg('Layer removed')})}
 function renderProject(){var p=S.project;$('render').disabled=true;$('renderMessage').textContent='Render queued…';$('renderBar').style.width='0%';api('/api/projects/'+p.id+'/render',{method:'POST',body:'{}'}).then(function(j){S.job=j.id;poll(j.id)}).catch(function(e){$('render').disabled=false;msg(e.message,true)})}
 function poll(id){api('/api/jobs/'+id).then(function(j){$('renderBar').style.width=(j.progress*100)+'%';$('renderMessage').textContent=j.status==='running'?'Rendering '+j.completed+'/'+j.total+': '+(j.currentLayer?j.currentLayer.name:'preparing')+'…':j.status==='failed'?'Failed: '+j.error:'Completed '+j.completed+' layers.';if(j.status==='completed'){S.job=null;$('render').disabled=false;openProject(S.project.id).then(function(){msg('VFX and SFX render completed')})}else if(j.status==='failed'){S.job=null;$('render').disabled=false;msg(j.error,true)}else setTimeout(function(){poll(id)},650)}).catch(function(e){$('render').disabled=false;msg(e.message,true)})}
-function renderResults(){var el=$('assets');if(!S.result){$('resultBadge').textContent='Not rendered';el.innerHTML='<div class="muted tiny">Press Render both to generate VFX textures, SFX masters/stems, QA reports and a time-aligned WAV mixdown.</div>';return}var rows=[];$('resultBadge').textContent=S.result.assetCount+' files · '+size(S.result.assetBytes);[['VFX',S.result.vfx],['SFX',S.result.sfx]].forEach(function(g){g[1].forEach(function(l){l.assets.forEach(function(a){rows.push('<div class="asset"><span><b>'+g[0]+'</b> · '+esc(l.name)+'<br><span class="muted">'+size(a.bytes)+' · '+a.sha256.slice(0,10)+'</span></span><a href="'+fileUrl(a.url)+'" target="_blank">Open ↗</a></div>')})})});if(S.result.mixdown)rows.push('<div class="asset"><span><b>EVENT MIXDOWN</b><br><span class="muted">'+size(S.result.mixdown.bytes)+' · '+S.result.mixdown.layersMixed+' layers</span></span><a href="'+S.result.mixdown.url+'" target="_blank">Listen ↗</a></div>');el.innerHTML=rows.join('')}
+function renderResults(){
+ var el=$('assets');
+ if(!S.result){
+  $('resultBadge').textContent='Not rendered';
+  el.innerHTML='<div class="muted tiny">Press Render both to generate VFX flipbooks, SFX masters/stems and a synchronized event mixdown.</div>';
+  $('approveVisual').disabled=true;$('approveAudio').disabled=true;return;
+ }
+ var rows=[],vfx=S.result.vfx||[],sfx=S.result.sfx||[];
+ $('resultBadge').textContent=(S.result.assetCount||0)+' files · '+size(S.result.assetBytes||0);
+ $('approveVisual').disabled=!vfx.length;$('approveAudio').disabled=!sfx.length;
+ vfx.forEach(function(l){
+  var assets=l.assets||[],preview=assets.find(function(a){return /preview.*\.png$/i.test(a.path)})||assets.find(function(a){return /\.png$/i.test(a.path)});
+  var atlas=assets.find(function(a){return /\.png$/i.test(a.path)});
+  rows.push('<article class="result-card vfx-card"><div class="result-card-head"><span class="result-kind vfx-kind">VFX</span><b>'+esc(l.name)+'</b><span class="spacer"></span><span class="muted tiny">'+Number(l.durationSeconds||0).toFixed(2)+'s</span></div>'+
+   (preview?'<a class="visual-preview" href="'+fileUrl(preview.url)+'" target="_blank" title="Open full resolution VFX texture"><img loading="lazy" src="'+fileUrl(preview.url)+'" alt="'+esc(l.name)+' preview"></a>':'<div class="visual-preview no-preview">Preview unavailable — open source asset</div>')+
+   '<div class="result-assets">'+assets.map(function(a){return '<a class="asset-link" href="'+fileUrl(a.url)+'" target="_blank"><span>'+esc(a.path.split('/').pop())+'</span><b>'+size(a.bytes)+'</b></a>'}).join('')+'</div></article>');
+ });
+ sfx.forEach(function(l){
+  var assets=l.assets||[],audio=assets.find(function(a){return /\.(wav|wave|mp3|ogg|flac|aiff?|m4a)$/i.test(a.path)});
+  rows.push('<article class="result-card sfx-card"><div class="result-card-head"><span class="result-kind sfx-kind">SFX</span><b>'+esc(l.name)+'</b><span class="spacer"></span><span class="muted tiny">'+Number(l.durationSeconds||0).toFixed(2)+'s</span></div>'+
+   (audio?'<audio class="result-audio" controls preload="none" src="'+fileUrl(audio.url)+'"></audio>':'<div class="no-preview">No browser-playable audio master found.</div>')+
+   '<div class="result-assets">'+assets.map(function(a){return '<a class="asset-link" href="'+fileUrl(a.url)+'" target="_blank"><span>'+esc(a.path.split('/').pop())+'</span><b>'+size(a.bytes)+'</b></a>'}).join('')+'</div></article>');
+ });
+ if(S.result.mixdown)rows.push('<article class="result-card mix-card"><div class="result-card-head"><span class="result-kind mix-kind">EVENT MIX</span><b>Full synchronized mixdown</b><span class="spacer"></span><b>'+size(S.result.mixdown.bytes)+'</b></div><audio class="result-audio" controls preload="none" src="'+fileUrl(S.result.mixdown.url)+'"></audio><a class="asset-link" href="'+fileUrl(S.result.mixdown.url)+'" target="_blank">Download mixdown WAV ↗</a></article>');
+ el.innerHTML=rows.join('')||'<div class="muted tiny">Render completed, but no media assets were returned. Check the job log and result manifest.</div>';
+}
 function renderLibrary(){var rows=(S.project.assets||[]).map(function(a){var url='/files/effects/projects/'+S.project.id+'/'+a.path.split('/').map(encodeURIComponent).join('/');return '<div class="asset"><span>'+esc(a.name)+'<br><span class="muted">'+a.kind+' · '+size(a.bytes)+'</span></span><a href="'+url+'" target="_blank">Open ↗</a></div>'});$('library').innerHTML=rows.join('')||'<div class="muted tiny">No imported source assets yet.</div>'}
 function uploadFiles(files){if(!S.project)return msg('Open a project first',true);var list=Array.from(files),kind=$('importKind').value;$('uploadBox').classList.remove('hidden');var chain=Promise.resolve();list.forEach(function(f){chain=chain.then(function(){return new Promise(function(resolve,reject){$('uploadText').textContent='Uploading '+f.name+' · '+size(f.size);var x=new XMLHttpRequest();x.open('POST','/api/projects/'+S.project.id+'/assets?kind='+encodeURIComponent(kind)+'&name='+encodeURIComponent(f.name));x.setRequestHeader('Content-Type','application/octet-stream');x.upload.onprogress=function(e){if(e.lengthComputable)$('uploadBar').style.width=(e.loaded/e.total*100)+'%'};x.onload=function(){if(x.status>=200&&x.status<300)resolve();else{var err='Upload error';try{err=JSON.parse(x.responseText).error}catch(e){}reject(new Error(err))}};x.onerror=function(){reject(new Error('Upload connection failed'))};x.send(f)})})});chain.then(function(){return openProject(S.project.id)}).then(function(){$('uploadBar').style.width='100%';$('uploadText').textContent='Imported '+list.length+' file(s)';setTimeout(function(){$('uploadBox').classList.add('hidden')},1800);msg('Human assets imported and preserved')}).catch(function(e){msg(e.message,true)})}
 function exportProject(){api('/api/projects/'+S.project.id+'/export',{method:'POST',body:'{}'}).then(function(e){var a=document.createElement('a');a.href=e.url;a.download='';a.click();msg('ZIP64 ready · '+size(e.bytes)+' · '+e.filesIncluded+' files')}).catch(function(e){msg(e.message,true)})}
