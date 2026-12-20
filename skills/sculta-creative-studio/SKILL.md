@@ -1,6 +1,6 @@
 ---
 name: sculta-creative-studio
-description: Build coordinated 3D gameplay-event packages with Sculta models, layered VFX, procedural SFX, curated templates and evidence-based audiovisual review.
+description: Coordinate a complete gameplay-event package spanning Sculta 3D geometry, VFX and SFX. Use when the user requests multiple asset types that must share one event identity and manifest; use specialist skills for a single asset type.
 ---
 
 # Sculta Creative Studio
