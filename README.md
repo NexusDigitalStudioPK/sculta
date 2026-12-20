@@ -31,6 +31,17 @@ Sculta replaces headless Blender's 3D mesh modeling, boolean, and studio-preview
 
 ---
 
+## Sculta Studios distribution bundles
+
+The Effects production package is shipped in two forms: the complete editable source bundle `sculta-effects-production-pipeline-source.zip` and the portable MCP/browser-studio zipapp `sculta-studios.pyz`. Both include the shared final-media policy and current Bloxbot/agent integration instructions. Build locally with:
+
+```bash
+python scripts/build_effects_production_zip.py
+python scripts/build_universal_studios_zipapp.py
+```
+
+The CI workflow builds both and uploads them as the `sculta-effects-production-bundles` artifact. These ZIP/zipapp files are software distribution packages, not generated media assets; the 50 MB minimum applies to each final media file inside a production project.
+
 ## Quickstart
 
 ### Option 1 — Zero-Install via npm (Cross-Platform WASM)
