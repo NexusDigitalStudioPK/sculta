@@ -1,6 +1,6 @@
 ---
 name: sculta-vfx-studio
-description: Design, generate and quality-review distinct real-time game VFX flipbooks and layered effect events using Sculta; use for particles, impacts, spells, trails, environmental effects and engine hand-off.
+description: Design, generate and inspect real-time game VFX flipbooks and layered effects with Sculta. Use for particles, impacts, spells, trails and environmental effects; use universal-vfx-mcp for headless recipe authoring and vfx-sfx-review for reviewing existing outputs.
 ---
 
 # Sculta VFX Studio — Senior Real-Time VFX Artist
