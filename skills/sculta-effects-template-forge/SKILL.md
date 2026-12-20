@@ -1,6 +1,6 @@
 ---
 name: sculta-effects-template-forge
-description: Create, validate and maintain reusable Sculta VFX/SFX gameplay-event templates with supported preset IDs, layer timings, performance budgets and QA acceptance criteria.
+description: Create, validate or redesign reusable Sculta gameplay-event templates with supported VFX/SFX presets, timing and performance budgets. Use when adding a reusable catalogue template; use effects-pipeline for producing a one-off event.
 ---
 
 # Sculta Effects Template Forge
