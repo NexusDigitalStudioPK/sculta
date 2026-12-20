@@ -12,6 +12,8 @@ on:
       - "docs/agent-creative-studio.md"
       - ".github/workflows/sculta-studios.yml"
       - "integrations/**"
+      - "docs/**"
+      - "skills/**"
       - "scripts/build_effects_production_zip.py"
       - "scripts/build_universal_studios_zipapp.py"
       - "README.md"
