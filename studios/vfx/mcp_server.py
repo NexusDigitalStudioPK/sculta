@@ -24,7 +24,7 @@ TOOLS = [
          "action": {"type": "string", "enum": ["checkpoint", "rollback", "commit", "reset"]},
          "project_id": {"type": "string"}, "checkpoint_id": {"type": "string"}},
          "required": ["action"]}},
-    {"name": "export", "description": "Export PNG flipbook, JSON manifest, 4-view preview and an optional engine adapter.",
+    {"name": "export", "description": "Export PNG flipbook, JSON manifest, 4-view preview and an optional engine adapter. The final PNG must pass the 50 MB minimum; preview and manifest files are exempt.",
      "inputSchema": {"type": "object", "properties": {
          "project_id": {"type": "string"}, "output_dir": {"type": "string"},
          "formats": {"type": "array", "items": {"type": "string", "enum": ["png", "json", "preview"]}},
@@ -59,7 +59,7 @@ def main() -> int:
         raise ValueError("unknown tool: " + name)
 
     run_stdio("sculta-universal-vfx", TOOLS, call_tool,
-              "Engine-neutral particle recipe compiler. Use eval, inspect, tx and export; effect.json is the portable source of truth.")
+              "Engine-neutral particle recipe compiler. Every generated final flipbook PNG must be at least 50,000,000 bytes (50 MB); previews and manifests are exempt. Never pad files. Use eval, inspect, tx and export; effect.json is the portable source of truth.")
     return 0
 
 
