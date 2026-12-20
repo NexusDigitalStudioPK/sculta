@@ -38,6 +38,23 @@ class McpStdioTests(unittest.TestCase):
         self.assertEqual(messages[1]["result"]["resultType"], "complete")
         self.assertEqual(json.loads(messages[1]["result"]["content"][0]["text"])["tool"], "eval")
 
+    def test_reserved_image_content_becomes_native_mcp_image_block(self):
+        request = {"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+                   "params": {"name": "inspect", "arguments": {}}}
+        stdin = io.StringIO(json.dumps(request) + "\\n")
+        stdout = io.StringIO()
+        def handler(name, args):
+            return {"status": "ok", "_mcpContent": [{
+                "type": "image", "mimeType": "image/png", "data": "aGVsbG8="
+            }]}
+        with patch("sys.stdin", stdin), patch("sys.stdout", stdout):
+            run_stdio("test-server", [], handler, "test")
+        result = json.loads(stdout.getvalue())["result"]
+        self.assertEqual([item["type"] for item in result["content"]], ["text", "image"])
+        self.assertEqual(result["content"][1]["mimeType"], "image/png")
+        self.assertNotIn("_mcpContent", result["structuredContent"])
+        self.assertEqual(result["structuredContent"]["status"], "ok")
+
     def test_transaction_handles_rollback(self):
         store = ProjectStore()
         project = store.set_recipe(None, {"v": 1})
