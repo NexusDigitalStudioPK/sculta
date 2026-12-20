@@ -1,0 +1,27 @@
+{
+  "schema": "sculta.skill-routing-evals/1",
+  "created": "2026-12-20",
+  "execution_status": "fixtures-authored-not-yet-executed",
+  "cases": [
+    {"id":"brief-01","prompt":"I need a dark crystal sword for my Roblox game, what details do you need before making it?","expected_skill":"sculta-asset-brief","should_trigger":true,"competing_skill":"sculta-3d-studio"},
+    {"id":"brief-02","prompt":"make a cool explosion effect and sound, not sure about timing","expected_skill":"sculta-asset-brief","should_trigger":true,"competing_skill":"sculta-effects-director"},
+    {"id":"brief-03","prompt":"Create the GLB now from this exact Sculta script","expected_skill":"sculta-asset-brief","should_trigger":false,"competing_skill":"sculta-3d-studio"},
+    {"id":"brief-04","prompt":"How do I fix my Roblox mesh import scale?","expected_skill":"sculta-asset-brief","should_trigger":false,"competing_skill":"sculta-engine-handoff"},
+    {"id":"handoff-01","prompt":"Package these Sculta VFX and audio stems for Roblox Studio and tell me how to test them","expected_skill":"sculta-engine-handoff","should_trigger":true,"competing_skill":"sculta-effects-pipeline"},
+    {"id":"handoff-02","prompt":"The Unity URP material is pink after import; help diagnose the handoff","expected_skill":"sculta-engine-handoff","should_trigger":true,"competing_skill":"sculta-3d-studio"},
+    {"id":"handoff-03","prompt":"Generate a new Unreal Niagara-style impact atlas","expected_skill":"sculta-engine-handoff","should_trigger":false,"competing_skill":"sculta-vfx-studio"},
+    {"id":"handoff-04","prompt":"Export this model to GLB, no engine integration needed","expected_skill":"sculta-engine-handoff","should_trigger":false,"competing_skill":"sculta-3d-studio"},
+    {"id":"skill-eng-01","prompt":"Audit all my Sculta skills, remove overlap and make them more accurate","expected_skill":"sculta-skill-engineering","should_trigger":true,"competing_skill":"sculta-asset-brief"},
+    {"id":"skill-eng-02","prompt":"Create tests and keep refining the skill until routing and task quality improve","expected_skill":"sculta-skill-engineering","should_trigger":true,"competing_skill":"sculta-effects-template-forge"},
+    {"id":"skill-eng-03","prompt":"Make me a sword asset and iterate its design","expected_skill":"sculta-skill-engineering","should_trigger":false,"competing_skill":"sculta-asset-brief"},
+    {"id":"skill-eng-04","prompt":"Can you review this VFX atlas and suggest fixes?","expected_skill":"sculta-skill-engineering","should_trigger":false,"competing_skill":"sculta-vfx-sfx-review"},
+    {"id":"effects-01","prompt":"Build a complete fireball hit with synchronized particles and sound in the shared project","expected_skill":"sculta-effects-pipeline","should_trigger":true,"competing_skill":"sculta-effects-director"},
+    {"id":"effects-02","prompt":"Add a new reusable frost nova event template to the catalogue","expected_skill":"sculta-effects-template-forge","should_trigger":true,"competing_skill":"sculta-effects-pipeline"},
+    {"id":"effects-03","prompt":"Bloxbot should expose the Sculta effects panel and use the same project as artists","expected_skill":"sculta-bloxbot-effects","should_trigger":true,"competing_skill":"sculta-effects-human-studio"},
+    {"id":"review-01","prompt":"Compare these two generated VFX revisions and inspect the audio metrics","expected_skill":"sculta-vfx-sfx-review","should_trigger":true,"competing_skill":"sculta-effects-pipeline"},
+    {"id":"review-02","prompt":"Make a fresh sound effect from scratch","expected_skill":"sculta-vfx-sfx-review","should_trigger":false,"competing_skill":"sculta-sfx-studio"},
+    {"id":"3d-01","prompt":"Build a watertight parametric flange and export a GLB","expected_skill":"sculta-3d-studio","should_trigger":true,"competing_skill":"sculta-high-poly-asset"},
+    {"id":"sculpt-01","prompt":"Can Sculta do UV diagnostics and texture baking on this high poly mesh?","expected_skill":"sculta-sculpt-studio","should_trigger":true,"competing_skill":"sculta-high-poly-asset"},
+    {"id":"sfx-01","prompt":"Design a layered metallic sword impact with transient, body and tail","expected_skill":"sculta-sfx-studio","should_trigger":true,"competing_skill":"sculta-universal-sfx-mcp"}
+  ]
+}
