@@ -85,7 +85,9 @@ Sculta is designed for drop-in agent use via **MCP**, **CLI**, **Agent Skills**,
   ```text
   Run `curl -fsSL https://raw.githubusercontent.com/wrong-nebula/sculta/main/docs/agent-setup.md`, read all of it, and set up Sculta for me.
   ```
-- **Agent setup runbook:** [`docs/agent-setup.md`](docs/agent-setup.md)\n- **Sculpt & PBR texture pipeline proposal:** [`docs/agent-sculpt-texture-pipeline.md`](docs/agent-sculpt-texture-pipeline.md) · [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md) · [`sculta-sculpt-studio` skill](skills/sculta-sculpt-studio/SKILL.md) (opt-in CPU library: displacement, UV diagnostics, object-normal preview and ORM packing; full baking pipeline remains in progress).
+- **Agent setup runbook:** [`docs/agent-setup.md`](docs/agent-setup.md)
+- **Skills library & routing index:** [`skills/README.md`](skills/README.md)
+- **Sculpt & PBR texture pipeline proposal:** [`docs/agent-sculpt-texture-pipeline.md`](docs/agent-sculpt-texture-pipeline.md) · [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md) · [`sculta-sculpt-studio` skill](skills/sculta-sculpt-studio/SKILL.md) (opt-in CPU library: displacement, UV diagnostics, object-normal preview and ORM packing; full baking pipeline remains in progress).
 - **LLM Agent Skill:** [`SKILL.md`](SKILL.md)
 - **Machine-readable index:** [`llms.txt`](llms.txt)
 - **Full agent integration guide:** [`AGENTS.md`](AGENTS.md)
