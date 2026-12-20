@@ -17,6 +17,7 @@ python -m pip install -e .
 $env:SCULTA_STUDIOS_OUTPUT = "$HOME\\ScultaEffects"
 $env:SCULTA_EFFECTS_MAX_PROJECT_BYTES = "4294967296"
 $env:SCULTA_EFFECTS_MAX_UPLOAD_BYTES = "2147483648"
+$env:SCULTA_EFFECTS_MIN_MEDIA_BYTES = "50000000"
 python -m studios.effects_pipeline.server --host 127.0.0.1 --port 8765
 ```
 
