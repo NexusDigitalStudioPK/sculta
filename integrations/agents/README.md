@@ -1,6 +1,6 @@
 # Any-agent integration
 
-`mcp-config.json` connects any MCP-capable agent to the same Sculta Effects project system. Agent-specific skills are under `skills/sculta-effects-pipeline`; they all follow one create → author → render → poll → get both result groups → deliver contract.
+`mcp-config.json` connects any MCP-capable agent to the same Sculta Effects project system. Agent-specific skills are under `skills/sculta-effects-pipeline`; they follow create → author → render → inspect actual media → critique → patch → rerender → compare → human approval. The unified Effects MCP exposes native image preview blocks and immutable visual comparison sheets to vision-capable agents.
 
 Run the human UI alongside MCP when artists need manual editing:
 
