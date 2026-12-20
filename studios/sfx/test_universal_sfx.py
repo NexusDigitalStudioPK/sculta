@@ -4,15 +4,21 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
-from unittest.mock import patch as _patch
-
-_media_policy_test_patch = _patch('studios.media_policy.MIN_FINAL_MEDIA_BYTES', 1)
-_media_policy_test_patch.start()
 
 from studios.sfx.universal_sfx import DEFAULT_RECIPE, export_recipe, inspect_recipe, inspect_wav, synthesize_recipe, validate_recipe
 
 
 class UniversalSfxTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._media_policy_test_patch = patch("studios.media_policy.MIN_FINAL_MEDIA_BYTES", 1)
+        cls._media_policy_test_patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._media_policy_test_patch.stop()
+        super().tearDownClass()
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.old = os.environ.get("SCULTA_STUDIOS_OUTPUT")
