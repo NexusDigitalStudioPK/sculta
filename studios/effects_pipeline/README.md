@@ -12,7 +12,7 @@ Open http://127.0.0.1:8765.
 
     python -m studios.effects_pipeline.mcp_server
 
-Or install the package and use `sculta-effects-mcp` / `sculta-effects-studio` commands. One MCP includes project, layer, render, poll, get-both-results, automated inspection, human-review recording and ZIP64-export tools.
+Or install the package and use `sculta-effects-mcp` / `sculta-effects-studio` commands. One MCP includes project, layer, render, poll, get-both-results, automated inspection, visual iteration comparison, human-review recording and ZIP64-export tools.
 
 ## Portable zipapp
 
