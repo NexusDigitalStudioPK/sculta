@@ -31,6 +31,7 @@ def main() -> int:
     if not isinstance(cases, list):
         raise SystemExit("behavior-contract cases must be an array")
     failures = []
+    # Validate every contract entry before reading any referenced file.
     for index, case in enumerate(cases):
         if not isinstance(case, dict):
             failures.append(f"case[{index}] must be an object")
