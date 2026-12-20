@@ -107,7 +107,16 @@ class EffectsPipelineTests(unittest.TestCase):
         self.assertFalse(saved["review"]["humanApproval"])
         self.assertEqual(saved["review"]["visual"], "review_required")
         self.assertTrue((self.pipeline._project_dir(project["id"]) / report["reportPath"]).is_file())
-        second_report = self.pipeline.inspect_result(project["id"])
+        with (patch.object(Path, "cwd", return_value=Path(self.temp.name)),
+              patch.object(review_studio, "ROOT", Path(self.temp.name)),
+              patch.object(review_studio, "inspect_texture", return_value={
+                  "width": 64, "height": 64, "alpha_channel_present": True,
+                  "preview": {"mimeType": "image/png", "data": "aGVsbG8="},
+              }),
+              patch.object(review_studio, "inspect_audio", return_value={
+                  "duration_seconds": .2, "clipping_detected": False,
+              })):
+            second_report = self.pipeline.inspect_result(project["id"])
         with (patch.object(Path, "cwd", return_value=Path(self.temp.name)),
               patch.object(review_studio, "compare_images", return_value={
                   "comparison_sheet": {"mimeType": "image/png", "data": "Y29tcGFyZQ=="},
