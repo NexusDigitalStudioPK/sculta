@@ -34,3 +34,11 @@ Also available: `vfx` and `sfx` MCP servers from the same bundle.
 Media is streamed to disk, SHA-256 hashed and returned as URLs/receipts; binary payloads are not embedded in model messages. ZIP64 export contains the project source, imported originals, rendered media, stems, mixdown, manifests and reviews.
 
 Read [pipeline architecture](../../docs/effects-pipeline-architecture.md), the [agent production skill](../../skills/sculta-effects-pipeline/SKILL.md), the [human artist skill](../../skills/sculta-effects-human-studio/SKILL.md) and Bloxbot integration docs.
+
+For the isolated agent browser (optional Playwright dependency):
+
+    python -m pip install -e ".[browser]"
+    python -m playwright install chromium   # only if Chrome is not installed
+    python -m studios.browser_agent.mcp_server
+
+The portable zipapp also exposes `python dist/sculta-studios.pyz browser`; install the `browser` extra alongside it. See [Agent Chrome](../browser_agent/README.md).
