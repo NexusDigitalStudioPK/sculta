@@ -23,6 +23,17 @@ Optional production systems layered above the pure-Rust geometry kernel. Keep me
 
 The Effects Pipeline is the project/workspace layer and must call the standalone studios rather than reimplement their renderers. Review Studio inspects immutable revisions and reports findings; it must not silently approve or overwrite source media.
 
+## Distribution packages
+
+Build both current distribution files from the repository root:
+
+```bash
+python scripts/build_effects_production_zip.py
+python scripts/build_universal_studios_zipapp.py
+```
+
+The source ZIP includes the Effects Pipeline, standalone VFX/SFX, Review Studio, 3D/Creative Studio, Bloxbot and generic agent integrations, specialist skills, docs and tests. The `sculta-studios.pyz` portable bundle includes the shared 50 MB policy. CI publishes both as `sculta-effects-production-bundles`.
+
 ## Canonical commands
 
 Run from the repository root:
