@@ -1,14 +1,9 @@
 name: Sculta Skills Quality
 
 on:
-  pull_request:
-    paths:
-      - "skills/**"
-      - "skill-evals/**"
-      - "scripts/validate_skills.py"
-      - ".github/workflows/skills-quality.yml"
   push:
-    branches: [main]
+    branches: [ci/run-skills-validator]
+  pull_request:
     paths:
       - "skills/**"
       - "skill-evals/**"
