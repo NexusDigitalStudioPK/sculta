@@ -201,9 +201,15 @@ def run_stdio(server_name: str, tools: list[dict[str, Any]],
                 else:
                     try:
                         value = handler(name, arguments)
+                        structured = dict(value) if isinstance(value, dict) else value
+                        extra_content = structured.pop("_mcpContent", []) if isinstance(structured, dict) else []
+                        content = [{"type": "text", "text": json.dumps(structured, ensure_ascii=False, separators=(",", ":"))}]
+                        for item in extra_content:
+                            if isinstance(item, dict) and item.get("type") == "image" and item.get("mimeType") in {"image/png", "image/jpeg", "image/webp"} and isinstance(item.get("data"), str):
+                                content.append({"type": "image", "data": item["data"], "mimeType": item["mimeType"]})
                         response = success(request_id, {
-                            "content": [{"type": "text", "text": json.dumps(value, ensure_ascii=False, separators=(",", ":"))}],
-                            "structuredContent": value,
+                            "content": content,
+                            "structuredContent": structured,
                             "isError": False,
                         }, modern)
                     except (ValueError, TypeError, KeyError) as exc:
