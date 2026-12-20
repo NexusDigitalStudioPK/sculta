@@ -19,6 +19,13 @@ class SfxStudioTests(unittest.TestCase):
     def tearDownClass(cls):
         cls._media_policy_test_patch.stop()
         super().tearDownClass()
+    def test_short_final_sfx_is_rejected_before_writing_under_50mb_policy(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with patch("studios.media_policy.MIN_FINAL_MEDIA_BYTES", 50_000_000):
+                with self.assertRaisesRegex(ValueError, "short-form preset renderer"):
+                    generate_sound("impact", temp, duration=0.5, sample_rate=44100)
+            self.assertFalse(Path(temp, "impact.wav").exists())
+
     def test_generates_real_pcm_wav_and_metadata(self):
         with tempfile.TemporaryDirectory() as temp:
             result = generate_sound("impact", temp, duration=0.12, sample_rate=12000, seed=4)
