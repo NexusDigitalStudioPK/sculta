@@ -73,6 +73,34 @@ class EffectsPipelineTests(unittest.TestCase):
         self.assertTrue(all(len(a["sha256"]) == 64 and a["bytes"] > 0 for group in (result["vfx"], result["sfx"]) for layer in group for a in layer["assets"]))
         self.assertTrue(result["resultUrl"].endswith("/result.json"))
 
+    def test_inspect_result_persists_automated_report_without_artistic_approval(self):
+        from unittest.mock import patch
+        from studios.review import review_studio
+
+        project = self._project()
+        self.pipeline.add_layer(project["id"], "vfx", "energy", "energy", 0, .5,
+            {"frames": 4, "resolution": 64, "columns": 2, "fps": 8, "seed": 15})
+        self.pipeline.add_layer(project["id"], "sfx", "impact", "impact", 0, .2,
+            {"sample_rate": 22050, "seed": 18, "volume": .7, "pitch": 1})
+        job = self.pipeline.render_project(project["id"])
+        final = self._wait_job(job["id"])
+        self.assertEqual(final["status"], "completed", final.get("error"))
+
+        # Keep the test deterministic and independent of ffmpeg/ffprobe availability.
+        with patch.object(Path, "cwd", return_value=Path(self.temp.name)), \\
+             patch.object(review_studio, "inspect_texture", return_value={"width": 64, "height": 64, "alpha_channel_present": True}), \\
+             patch.object(review_studio, "inspect_audio", return_value={"duration_seconds": .2, "clipping_detected": False}):
+            report = self.pipeline.inspect_result(project["id"])
+
+        self.assertEqual(report["summary"]["status"], "inspection_complete")
+        self.assertGreaterEqual(report["summary"]["visualAssetsInspected"], 1)
+        self.assertGreaterEqual(report["summary"]["audioAssetsInspected"], 1)
+        self.assertFalse(report["humanApproval"])
+        saved = self.pipeline.get_project(project["id"])
+        self.assertFalse(saved["review"]["humanApproval"])
+        self.assertEqual(saved["review"]["visual"], "review_required")
+        self.assertTrue((self.pipeline._project_dir(project["id"]) / report["reportPath"]).is_file())
+
     def test_human_visual_and_audio_uploads_become_timeline_layers_and_render(self):
         project = self._project()
         png = encode_rgba_png(4, 4, bytearray([30, 180, 230, 220] * 16))
