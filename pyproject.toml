@@ -10,11 +10,15 @@ requires-python = ">=3.10"
 dependencies = []
 license = { text = "MIT" }
 
+[project.optional-dependencies]
+browser = ["playwright>=1.50,<2"]
+
 [project.scripts]
 sculta-vfx-mcp = "studios.vfx.mcp_server:main"
 sculta-sfx-mcp = "studios.sfx.mcp_server:main"
 sculta-effects-mcp = "studios.effects_pipeline.mcp_server:main"
 sculta-effects-studio = "studios.effects_pipeline.server:main"
+sculta-agent-chrome = "studios.browser_agent.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["studios*"]
