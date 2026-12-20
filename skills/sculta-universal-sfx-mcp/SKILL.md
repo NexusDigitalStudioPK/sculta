@@ -1,6 +1,6 @@
 ---
 name: sculta-universal-sfx-mcp
-description: Author engine-neutral multi-layer game-audio recipes using Sculta's headless SFX MCP, band-limited oscillators, ADSR, frequency sweeps, per-layer WAV stems and objective signal QA.
+description: Author engine-neutral layered SFX recipes through Sculta's headless SFX MCP. Use when the user asks for reusable recipe JSON, stems or signal telemetry; use sfx-studio for broader sound design and human audition.
 ---
 
 # Sculta Universal SFX MCP
