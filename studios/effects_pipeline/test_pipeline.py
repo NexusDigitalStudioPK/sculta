@@ -128,7 +128,7 @@ class EffectsPipelineTests(unittest.TestCase):
         self.assertEqual(comparison["_mcpContent"][0]["type"], "image")
         self.pipeline.record_review(project["id"], visual="approved", audio="approved", approved=True)
         reviewed_result = self.pipeline.get_result(project["id"])
-        self.assertEqual(reviewed_result["review"]["automatedReport"], report["reportPath"])
+        self.assertEqual(reviewed_result["review"]["automatedReport"], second_report["reportPath"])
         self.assertEqual(reviewed_result["review"]["automatedStatus"], "inspection_complete")
         self.assertTrue(reviewed_result["review"]["humanApproval"])
 
