@@ -124,3 +124,8 @@ Use docs/effects-quality-standard.md as the acceptance contract. It links curren
 The Creative Studio builds a model source/export, VFX layers, SFX masters/stems and a shared event_manifest.json. Geometry status must be handled honestly: generated requires a non-empty GLB receipt; source_only means only the script is present.
 
 The event manifest includes per-file SHA-256/size receipts, effect quality reports, previews, SFX stems, engine profiles and manual-review-required status. Do not mark the package fully approved until the VFX preview was inspected and the sound was auditioned.
+
+
+## Mandatory 50 MB final-media rule
+
+Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000` (override only deliberately). An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.
