@@ -3,6 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from studios.vfx.universal_vfx import DEFAULT_RECIPE, _simulate, export_recipe, inspect_png, inspect_recipe, validate_recipe
 
