@@ -22,7 +22,7 @@ Requires Python 3.10+ and FFmpeg/FFprobe for render/audio/video analysis. Review
 7. **Critique:** log up to five concrete issues with frame/time, image region, metric or audible observation. Do not write generic “make it better”.
 8. **Patch narrowly:** change only the responsible layer/parameter; keep seed and unrelated parameters fixed.
 9. **Compare:** compare_renders for picture; compare_audio for telemetry. Matched-level human A/B listening remains mandatory.
-10. **Final:** render_final only after review gates are approved. Five immutable revisions maximum per project.
+10. **Final:** render_final only after review gates are approved. The final MP4 must pass the 50,000,000-byte gate before a revision is recorded; an undersized final is deleted and rejected. Draft proxies/contact sheets are review artifacts, not final media. Five immutable revisions maximum per project.
 
 ## Available tools
 
@@ -34,7 +34,7 @@ Requires Python 3.10+ and FFmpeg/FFprobe for render/audio/video analysis. Review
 - render_draft: 480p/15fps proxy and revision record.
 - frame_at: frame extraction and optional crop.
 - compare_renders: before/after/difference image and media deltas.
-- render_final: deterministic full-quality composited video.
+- render_final: deterministic full-quality composited video; enforces the 50 MB final-video gate before recording the revision.
 
 ## Plan format
 
