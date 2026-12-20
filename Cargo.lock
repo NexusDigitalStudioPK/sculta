@@ -101,6 +101,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "sculta-sculpt"
+version = "0.4.8-dev"
+
+[[package]]
 name = "sculta-wasm"
 version = "0.4.8-dev"
 dependencies = [

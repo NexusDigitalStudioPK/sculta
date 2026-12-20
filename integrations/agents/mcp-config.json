@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "sculta-effects": {
+      "command": "python",
+      "args": [
+        "-m",
+        "studios.effects_pipeline.mcp_server"
+      ],
+      "env": {
+        "SCULTA_STUDIOS_OUTPUT": "${SCULTA_STUDIOS_OUTPUT}",
+        "SCULTA_EFFECTS_MAX_PROJECT_BYTES": "4294967296",
+        "SCULTA_EFFECTS_MAX_UPLOAD_BYTES": "2147483648",
+        "SCULTA_EFFECTS_MIN_MEDIA_BYTES": "50000000",
+        "SCULTA_VFX_MAX_PIXELS": "32000000"
+      }
+    },
+    "sculta-agent-chrome": {
+      "command": "python",
+      "args": [
+        "-m",
+        "studios.browser_agent.mcp_server"
+      ],
+      "env": {
+        "SCULTA_AGENT_CHROME_PROFILE": "${SCULTA_AGENT_CHROME_PROFILE}",
+        "SCULTA_STUDIOS_OUTPUT": "${SCULTA_STUDIOS_OUTPUT}"
+      }
+    }
+  }
+}

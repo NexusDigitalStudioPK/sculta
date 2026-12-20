@@ -20,11 +20,7 @@ fn eval_err(script: &str) -> String {
 #[test]
 fn icosphere_levels_and_invariants() {
     let (s, obs) = eval_strict("ico = icosphere(1)");
-    assert!(
-        obs.warnings.is_empty(),
-        "unexpected warnings: {:?}",
-        obs.warnings
-    );
+    assert!(obs.warnings.is_empty(), "unexpected warnings: {:?}", obs.warnings);
     let m = s.get_part("ico").expect("ico part");
     assert_eq!((m.verts.len(), m.faces.len()), (42, 80), "default subdiv=1");
     let inv = MeshInvariants::compute(m);
@@ -37,7 +33,6 @@ fn icosphere_levels_and_invariants() {
     assert_eq!(s.get_part("ico").expect("ico part").faces.len(), 320);
     let (s, _) = eval_strict("ico = icosphere(2, subdiv=5)");
     assert_eq!(s.get_part("ico").expect("ico part").faces.len(), 20480);
-
     assert!(sculta_lang::SPEC_PIPE.contains("icosphere(r,subdiv=1)"));
 }
 
@@ -45,67 +40,49 @@ fn icosphere_levels_and_invariants() {
 fn icosphere_placement_and_determinism() {
     let (s, _) = eval_strict("ico = icosphere(1, z0=2)");
     let bb = s.get_part("ico").expect("ico part").aabb();
-    assert!(
-        (bb.min.z - 2.0).abs() < 1e-12,
-        "z0 rests the bottom at 2: {bb:?}"
-    );
+    assert!((bb.min.z - 2.0).abs() < 1e-12, "z0 rests the bottom at 2: {bb:?}");
 
     let (s, _) = eval_strict("ico = icosphere(1, at=(1, 2, 3))");
     let c = s.get_part("ico").expect("ico part").aabb().center();
-    assert!(
-        (c.x - 1.0).abs() < 1e-12 && (c.y - 2.0).abs() < 1e-12 && (c.z - 3.0).abs() < 1e-12,
-        "at= centers the icosphere: {c:?}"
-    );
+    assert!((c.x - 1.0).abs() < 1e-12 && (c.y - 2.0).abs() < 1e-12 && (c.z - 3.0).abs() < 1e-12,
+        "at= centers the icosphere: {c:?}");
 
     let (a, _) = eval_strict("ico = icosphere(1.5, subdiv=2)");
     let (b, _) = eval_strict("ico = icosphere(1.5, subdiv=2)");
-    assert_eq!(
-        a.get_part("ico").expect("ico part").verts,
-        b.get_part("ico").expect("ico part").verts
-    );
-    assert_eq!(
-        a.get_part("ico").expect("ico part").faces.len(),
-        b.get_part("ico").expect("ico part").faces.len()
-    );
+    assert_eq!(a.get_part("ico").expect("ico part").verts, b.get_part("ico").expect("ico part").verts);
+    assert_eq!(a.get_part("ico").expect("ico part").faces.len(), b.get_part("ico").expect("ico part").faces.len());
 }
 
 #[test]
-fn icosphere_rejects_invalid_arguments() {
-    let e = eval_err("ico = icosphere(1, subdiv=6)");
-    assert!(e.contains("81920 faces"), "{e}");
-    assert!(e.contains("exceeds max subdiv 5"), "{e}");
-
+fn icosphere_rejects_invalid_arguments_and_caps_high_levels() {
     let e = eval_err("ico = icosphere(1, subdiv=2.5)");
     assert!(e.contains("whole numbers"), "{e}");
-
+    let e = eval_err("ico = icosphere(1, subdiv=-0.5)");
+    assert!(e.contains("whole numbers"), "{e}");
     let e = eval_err("ico = icosphere(0)");
     assert!(e.contains("positive radius"), "{e}");
-
     let e = eval_err("ico = icosphere(1, 2, 3)");
     assert!(e.contains("at most 2 positional"), "{e}");
+
+    // The core deliberately caps high-poly generation at level 7 instead of rejecting it.
+    let (s, _) = eval_strict("ico = icosphere(1, subdiv=8)");
+    assert_eq!(s.get_part("ico").expect("ico part").faces.len(), 327680);
 }
 
 #[test]
-fn compact_ico_matches_pipe_and_rejects_invalid_levels() {
+fn compact_ico_matches_pipe_and_caps_high_levels() {
     let (pipe, _) = eval_strict("p = icosphere(2, 2, z0=3)");
     let mut scene = Scene::new();
     eval_script(&mut scene, Dialect::Compact, "new p ico 2 2 z0 3").expect("compact ico");
-    assert_eq!(
-        scene.get_part("p").expect("p part").verts,
-        pipe.get_part("p").expect("p part").verts
-    );
-    for level in ["-1", "1.5", "6"] {
+    assert_eq!(scene.get_part("p").expect("p part").verts, pipe.get_part("p").expect("p part").verts);
+
+    for level in ["-1", "1.5"] {
         let code = format!("new p icosphere 2 {level}");
-        let err = eval_script(&mut scene, Dialect::Compact, &code)
-            .expect_err("invalid icosphere arguments");
-        assert!(
-            err.contains(if level == "6" {
-                "81920 faces"
-            } else {
-                "whole numbers"
-            }),
-            "{err}"
-        );
+        let err = eval_script(&mut scene, Dialect::Compact, &code).expect_err("invalid icosphere arguments");
+        assert!(err.contains("whole numbers"), "{err}");
         assert_eq!(scene.get_part("p").expect("p part").faces.len(), 320);
     }
+
+    eval_script(&mut scene, Dialect::Compact, "new p icosphere 2 8").expect("high level is capped");
+    assert_eq!(scene.get_part("p").expect("p part").faces.len(), 327680);
 }

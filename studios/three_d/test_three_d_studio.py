@@ -9,6 +9,16 @@ from studios.three_d.three_d_studio import generate_model
 
 
 class ThreeDStudioTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._media_policy_test_patch = patch("studios.media_policy.MIN_FINAL_MEDIA_BYTES", 1)
+        cls._media_policy_test_patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._media_policy_test_patch.stop()
+        super().tearDownClass()
     def test_saves_source_and_reports_source_only_without_binary(self):
         with tempfile.TemporaryDirectory() as temp:
             with patch("studios.three_d.three_d_studio._resolve_sculta_binary", return_value=None):

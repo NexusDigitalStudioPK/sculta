@@ -1,0 +1,23 @@
+{
+  "id": "sculta.effects.studio",
+  "name": "Sculta Effects Studio",
+  "category": "asset-production",
+  "entry": "ScultaEffectsPanel.tsx",
+  "defaultEndpoint": "http://127.0.0.1:8765",
+  "capabilities": [
+    "human-vfx-authoring",
+    "human-sfx-authoring",
+    "timeline-editing",
+    "artist-source-import",
+    "vfx-preview",
+    "sfx-audition",
+    "agent-shared-projects",
+    "large-asset-ingest",
+    "zip64-delivery",
+    "per-asset-50mb-final-media-gate"
+  ],
+  "mcpServer": "sculta-effects",
+  "sharedProjectSchema": "sculta.effects-project/1",
+  "minimumFinalMediaBytes": 50000000,
+  "mediaPolicyEnv": "SCULTA_EFFECTS_MIN_MEDIA_BYTES"
+}

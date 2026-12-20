@@ -46,7 +46,7 @@ jobs:
         run: npm run build:wasm && npm test
 
   python-studio-tests:
-    name: VFX & SFX studio tests
+    name: VFX & SFX studio and MCP tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +55,13 @@ jobs:
           python-version: "3.12"
       - name: Run dependency-free studio tests
         run: python -m unittest discover -s studios -t . -p "test_*.py" -v
+      - name: Build and smoke-test portable MCP zipapp
+        run: |
+          python scripts/build_universal_studios_zipapp.py --output /tmp/sculta-studios.pyz
+          python /tmp/sculta-studios.pyz vfx </dev/null
+          python /tmp/sculta-studios.pyz sfx </dev/null
+          python /tmp/sculta-studios.pyz effects </dev/null
+          python /tmp/sculta-studios.pyz browser </dev/null
 
   local-path-guard:
     name: Local path guard
@@ -76,3 +83,22 @@ jobs:
         run: cargo build --locked --release -p sculta-cli
       - name: Verify analytic B-Rep STEP exports with OpenCASCADE
         run: uv run --python 3.12 --with cadquery-ocp python bench/verify_occt_step.py --suite
+
+  source-zip:
+    name: Complete Sculta source ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build complete source archive
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix=sculta/ HEAD > dist/sculta-universal-vfx-sfx-complete.zip
+          sha256sum dist/sculta-universal-vfx-sfx-complete.zip > dist/sculta-universal-vfx-sfx-complete.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sculta-universal-vfx-sfx-complete-source
+          path: |
+            dist/sculta-universal-vfx-sfx-complete.zip
+            dist/sculta-universal-vfx-sfx-complete.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

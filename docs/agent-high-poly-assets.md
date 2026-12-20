@@ -103,7 +103,10 @@ units("mm")
 body = box(180, 90, 42)
   | bevel(outer_rim, 2.0, segs=3)
 panel = box(150, 2, 24, at=(0, -46, 0))
-fasteners = [cyl(2.5, 4, at=(x, y, 22)) for x in [-70, 70] for y in [-30, 30]]
+fastener_a = cyl(2.5, 4, at=(-70, -30, 22))
+fastener_b = cyl(2.5, 4, at=(-70, 30, 22))
+fastener_c = cyl(2.5, 4, at=(70, -30, 22))
+fastener_d = cyl(2.5, 4, at=(70, 30, 22))
 ```
 
 Treat these as starting patterns, not guaranteed production assets. Run the script through the installed Sculta version and fix syntax/geometry errors based on actual tool output.
@@ -120,3 +123,8 @@ Report:
 - checks actually run and any unresolved limitations.
 
 A deliverable is not complete merely because a script was written. The geometry must be evaluated, inspected, exported, and verified in the tools available to the agent.
+
+
+## Mandatory 50 MB final-media rule
+
+Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.

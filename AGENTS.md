@@ -85,7 +85,9 @@ For the same export over MCP, pass these arguments to `eval` in a fresh session.
 
 ```json
 {
-  "code": "units(\"mm\")\nbase = box(40, 30, 5, z0=0)\npin = cyl(2, 10, z0=5)",
+  "code": "units(\"mm\")
+base = box(40, 30, 5, z0=0)
+pin = cyl(2, 10, z0=5)",
   "strict": true,
   "scene": true,
   "out": ["assembly.glb"]
@@ -142,26 +144,57 @@ For requests involving detailed game-ready props, creatures, vehicles, architect
 
 ---
 
-## 7. Generate VFX and SFX Assets
+## 7. Unified VFX/SFX Production Pipeline (Human + All Agents)
 
-For game visual/audio requests, read [`docs/agent-vfx-sfx-studios.md`](docs/agent-vfx-sfx-studios.md) and the matching studio README before authoring.
+For any request to create, edit, import, preview, review or deliver game VFX/SFX, use the shared Effects Pipeline first. Read `docs/effects-pipeline-architecture.md`, `skills/sculta-effects-pipeline/SKILL.md`, and the dedicated human/Bloxbot skills as applicable. Do not respond with prompts or run isolated VFX/SFX CLIs as the complete workflow.
 
-- **VFX Studio:** `python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 16 --resolution 128 --columns 4 --engine generic --output-dir output/vfx/explosion`. Produces a transparent RGBA PNG flipbook and `effect.json`; `--engine roblox` also writes an `EffectConfig.lua` scaffold.
-- **SFX Studio:** `python3 -m studios.sfx.sfx_studio generate --preset impact --sample-rate 44100 --seed 7 --output-dir output/sfx/impact`. Produces a real mono 16-bit PCM WAV and JSON metadata.
-- VFX presets: `fire`, `explosion`, `impact`, `smoke`, `energy`, `magic`, `portal`, `lightning`, `spark`. SFX presets: `laser`, `explosion`, `impact`, `whoosh`, `magic`, `powerup`, `pickup`, `footstep`, `electric`.
-- Generate variations, inspect the visuals, audition audio and integrate both in the target engine. Do not claim QA unless the files were actually inspected or listened to.
-- Keep the studios outside `sculta-core` and the MCP schema to preserve the lightweight geometry kernel. Manifests and Roblox Lua are integration scaffolds, not full native engine projects or live particle simulations.
+- Human studio: `python -m studios.effects_pipeline.server --host 127.0.0.1 --port 8765` (browser UI at `http://127.0.0.1:8765`).
+- Agent MCP: `python -m studios.effects_pipeline.mcp_server` (one MCP with projects, timeline layers, human asset import, render jobs, both-category result, review and ZIP64 export).
+- Required agent handoff: `effects_catalog` → `create_project` → add both VFX and SFX layers → `render_project` → poll `get_job` → **always call `get_result`**. Inspect both `vfx[]` and `sfx[]`, file hashes/byte sizes, warnings and shared WAV mixdown. Use `export_project` for large packages.
+- Human-created textures, footage, recordings, stems and 3D source files must be imported into the shared project. Visual/audio files become timeline layers; original source bytes are preserved and hashed.
+- The project workspace supports large streamed source assets (default 2 GiB per file, 4 GiB per project), VFX tiles up to 2048px (1024px cinematic profile by default; per-atlas pixel budget configurable), ZIP64 packages and per-file result URLs. Do not base64-encode large media into model messages or pad small files artificially.
+- Human visual review and matched-level SFX audition are mandatory. Agents must not self-approve; target-engine validation is a separate gate.
 
+For Bloxbot, mount `integrations/bloxbot/ScultaEffectsPanel.tsx` as an Effects/Asset Tools tab, add `integrations/bloxbot/mcp-config.json`, and load `skills/sculta-bloxbot-effects/SKILL.md`. The Bloxbot app source is separate from this repository; this integration supplies the drop-in panel and agent contract, not an unverified edit of an absent app repository.
+
+## 8. VFX/SFX Quality Reference and Legacy Standalone Tools
+
+For game visual/audio requests, read docs/effects-quality-standard.md, docs/agent-vfx-sfx-studios.md, studios/README.md, and the VFX/SFX/Effects Director/Review skills before authoring. The 34 curated templates are starting recipes, not final assets. Generate variants, inspect the actual PNG preview, audition SFX master/stems at matched level, patch narrowly and compare revisions. Never equate a numeric QA pass with aesthetic approval.
+
+- VFX Studio: run python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 24 --resolution 128 --columns 4 --engine roblox --output-dir output/vfx/explosion. Produces a transparent straight-alpha RGBA flipbook, effect manifest, per-frame quality report, HTML preview and Roblox config scaffold when selected.
+- SFX Studio: run python3 -m studios.sfx.sfx_studio generate --preset impact_metal --sample-rate 44100 --seed 7 --engine roblox --output-dir output/sfx/impact. Produces a mono PCM WAV master, editable component stems and peak/RMS/DC/crest metadata.
+- Template Catalog: python3 -m studios.template_catalog list; copy a starter with python3 -m studios.template_catalog copy heavy-impact --output event.json.
+- VFX presets: fire, explosion, impact, smoke, energy, magic, portal, lightning, spark, shockwave, dust, muzzle_flash, water_splash, shield, heal, projectile_trail, ice_burst, poison.
+- SFX presets: laser, explosion, impact, whoosh, magic, powerup, pickup, footstep, electric, sword_slash, sword_clash, shield_block, gunshot, ricochet, dash, jump, land, teleport, portal_open, heal, damage, death, ui_click, ui_confirm, ui_error, coin, chest, water_splash, thunder, wind, ice, poison, monster_growl, footstep_grass, footstep_gravel, footstep_metal, impact_wood, impact_metal, impact_stone.
+- Target labels: generic, roblox, unity, unreal, godot, web. The studios produce engine-neutral PNG/WAV assets and profile metadata; they do not create complete native particle systems, prefabs, scenes, Roblox places or WebGPU renderers.
+- Generate multiple deterministic variations for hero effects; inspect VFX preview and quality_report; audition the SFX master and stems. Automated coverage and waveform metrics are not aesthetic or listening approval. Never claim QA unless performed.
+- Keep these studios outside sculta-core and default MCP schema to preserve the lightweight geometry kernel.
+
+## 9. Unified Game Asset Events
+
+When a gameplay feature needs a model, VFX and SFX, use skills/sculta-creative-studio/SKILL.md, skills/sculta-effects-director/SKILL.md, and docs/agent-creative-studio.md.
+
+- Browse templates with python3 -m studios.template_catalog list.
+- Build a template directly with python3 -m studios.creative_studio --template heavy-impact --output-dir output/heavy-impact, or build an edited JSON brief with --brief event.json.
+- Replace the template's placeholder geometry source with the actual event model.
+- The runner saves the geometry source, VFX flipbooks/manifests/reports/previews, SFX master WAVs/stems/metadata, and a shared event_manifest.json.
+- generated means a non-empty GLB was verified; source_only means only the model script exists. Fix failed or timeout.
+- The event manifest stays manual-review-required until VFX is visually inspected and audio is auditioned. Do not mark it approved only because the generator exited successfully.
+- Roblox target also receives a GameEvent.lua scaffold; upload assets and replace placeholder IDs before runtime use.
 
 ---
 
-## 8. Unified Game Asset Events
+## 10. Sculpt, Displacement & PBR Texture Pipeline
 
-When a gameplay feature needs a model, VFX and SFX, use [`sculta-creative-studio`](skills/sculta-creative-studio/SKILL.md) and the shared runbook [`docs/agent-creative-studio.md`](docs/agent-creative-studio.md).
+For high-poly organic assets, height-map displacement, UV diagnostics, high-to-low baking, PBR texture sets, and game-ready LODs, read [`docs/agent-sculpt-texture-pipeline.md`](docs/agent-sculpt-texture-pipeline.md), [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md), and use [`skills/sculta-sculpt-studio/SKILL.md`](skills/sculta-sculpt-studio/SKILL.md).
 
-- Supply one event brief containing `geometry.code`, VFX layers and SFX layers.
-- Run `python3 -m studios.creative_studio --brief event.json --output-dir output/event-name`.
-- The runner calls the strict Sculta CLI when it is installed, and always writes the 3D source script, effect assets, audio assets and a shared `event_manifest.json`.
-- Inspect the manifest: `generated` means a non-empty GLB was made; `source_only` means only the model script exists. Fix `failed` or `timeout`.
-- Generate separate VFX and SFX layers for the visual flash/shockwave/smoke and sound body/transient/tail. Keep event IDs and timing aligned.
-- Roblox target additionally receives a `GameEvent.lua` scaffold; upload generated assets and replace placeholder IDs before using it.
+- **Capability gate:** `sculta-sculpt` is an opt-in library with budgeted validation, 16-bit height displacement, UV diagnostics, object-space normal previews, a bounded brute-force tangent-space projection prototype, deterministic budgeted ambient occlusion and ORM packing. It is not a CLI or MCP tool. BVH acceleration, curvature generation, retopology, LODs, GLB material integration, GPU acceleration and browser workers remain unimplemented. Never claim a bake ran without an actual receipt.
+- Keep this pipeline outside `sculta-core` and the default MCP schema. Preserve the current lightweight core and all existing studios.
+- Use bounded memory budgets, chunked geometry, tiled textures, progress/cancellation, and immutable high-poly sources. GPU/WebGPU must remain optional with a tested CPU fallback; browser jobs belong in Web Workers.
+- GLB/glTF is the primary PBR delivery target. OBJ/MTL is a compatibility format; STL is geometry-only and cannot preserve textures. Keep CAD/3MF/STEP behavior unchanged.
+- Do not raise current geometry limits until benchmark and regression evidence supports it.
+
+
+## Mandatory 50 MB final-media rule
+
+Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.

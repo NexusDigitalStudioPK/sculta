@@ -26,10 +26,21 @@ Sculta replaces headless Blender's 3D mesh modeling, boolean, and studio-preview
 - **Spatial Constraints, Feature Queries & Deterministic Craftsmanship Lint:** Relational placement (`| on(base)`, `| align(axis, min|center|max, val)`), BVH-accelerated 3D `clearance(a, b)`, 2D `section(part, z)` loop/area queries, deterministic `features(part)` geometric fact extraction (planes, bores/bosses, symmetry, `min`/`p01`/`med` wall thickness — cached lazily per part and available via `sculta inspect <mesh>` or MCP `inspect(part=...)`), Euler genus (`g`) diagnostics, and `sculta lint` / `--critique` / MCP `inspect({ lint: true })` (zero-ML-weight craftsmanship checks + pairwise assembly contact graph: `INTERSECTING`, `CONTACT`, `NEAR_GAP`, `DISJOINT`; emits 0 extra tokens on clean builds).
 - **Zero-GPU Rendering & Blueprints:** Built-in 4-view (`quad`) or single-view (`front|back|right|left|top|iso`) studio PNG renderer with branchless SSAO-lite + depth silhouettes + L1-streaming pure-Rust Deflate compression (`~20–75 KB` PNG in ~2.8 ms), plus dimensioned 1200×900 vector SVG technical blueprints (`sculta draw`).
 - **Geometry Import, Decimation & Export:** Pure-Rust `.glb` (glTF 2.0 Y-up geometry, node transforms, and PBR factors — see [what survives a `.glb` round trip](docs/reference/language-and-formats.md#what-survives-a-glb-import--export-round-trip)), `.obj`, and `.stl` importers (`load("item.glb")`), topology-preserving QEM mesh decimation (`| decimate(0.5)`), native `.glb` (PBR factors + generated LSCM UVs via `unwrap()`), analytic B-Rep ISO 10303-21 `.step` AP214 (lifts `PLANE`, `CYLINDRICAL_SURFACE`, `CONICAL_SURFACE`, `SPHERICAL_SURFACE`, and `TOROIDAL_SURFACE` with exact `LINE`/`CIRCLE`/`ELLIPSE`/C¹ `B_SPLINE_CURVE` edges, verified against OpenCASCADE 8.0, with automatic watertight planar-facet fallback for deformed/imported meshes), `.3mf`, `.stl`, `.obj`, `.svg`, `.png`, and export-only `.blend` (via optional local Blender bridge; see the [format matrix](docs/reference/language-and-formats.md#export-and-import-formats)). Declare your model unit with `units("mm")` (or `sculta eval --unit mm`; default metres) and `.3mf`/`.step` carry it, `.glb` is scaled to metres.
-- **VFX & SFX Studios for Agents:** Standard-library Python tools generate transparent animated RGBA flipbooks and effect manifests, plus real 16-bit PCM WAV sound effects and metadata. Presets include fire, explosions, smoke, energy, magic, lightning, lasers, whooshes and impacts. These studios stay outside the Rust kernel and MCP schema budget; see [`studios/README.md`](studios/README.md) and the [agent runbook](docs/agent-vfx-sfx-studios.md).
+- **VFX & SFX Studios for Agents:** Standard-library Python tools generate transparent animated RGBA flipbooks and procedural PCM WAV sound effects. The optional universal VFX/SFX MCP servers each expose only four tools (`eval`, `inspect`, `tx`, `export`) and use engine-neutral JSON recipes; VFX adds a four-frame preview and optional Roblox/Godot/Unity/Unreal Niagara/Three.js adapters, while SFX supports WAV and optional OGG. The original preset CLIs remain available. See [`studios/README.md`](studios/README.md), the [legacy preset runbook](docs/agent-vfx-sfx-studios.md), and the [universal MCP runbook](docs/agent-universal-vfx-sfx-mcp.md).
 - **Optional Headless Server (`sculta-server`):** Separate opt-in HTTP/1.1 worker crate (`cargo build --release -p sculta-server`, compact static binary, `< 5 MB` scratch `Dockerfile`) with zero impact on the core `sculta` CLI, `sculta-mcp`, or `sculta` npm/WASM bundle.
 
 ---
+
+## Sculta Studios distribution bundles
+
+The Effects production package is shipped in two forms: the complete editable source bundle `sculta-effects-production-pipeline-source.zip` and the portable MCP/browser-studio zipapp `sculta-studios.pyz`. Both include the shared final-media policy and current Bloxbot/agent integration instructions. Build locally with:
+
+```bash
+python scripts/build_effects_production_zip.py
+python scripts/build_universal_studios_zipapp.py
+```
+
+The CI workflow builds both and uploads them as the `sculta-effects-production-bundles` artifact. These ZIP/zipapp files are software distribution packages, not generated media assets; the 50 MB minimum applies to each final media file inside a production project.
 
 ## Quickstart
 
@@ -74,7 +85,7 @@ Sculta is designed for drop-in agent use via **MCP**, **CLI**, **Agent Skills**,
   ```text
   Run `curl -fsSL https://raw.githubusercontent.com/wrong-nebula/sculta/main/docs/agent-setup.md`, read all of it, and set up Sculta for me.
   ```
-- **Agent setup runbook:** [`docs/agent-setup.md`](docs/agent-setup.md)
+- **Agent setup runbook:** [`docs/agent-setup.md`](docs/agent-setup.md)\n- **Sculpt & PBR texture pipeline proposal:** [`docs/agent-sculpt-texture-pipeline.md`](docs/agent-sculpt-texture-pipeline.md) · [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md) · [`sculta-sculpt-studio` skill](skills/sculta-sculpt-studio/SKILL.md) (opt-in CPU library: displacement, UV diagnostics, object-normal preview and ORM packing; full baking pipeline remains in progress).
 - **LLM Agent Skill:** [`SKILL.md`](SKILL.md)
 - **Machine-readable index:** [`llms.txt`](llms.txt)
 - **Full agent integration guide:** [`AGENTS.md`](AGENTS.md)
@@ -336,3 +347,8 @@ Full logs and methodology: [`docs/EXTENDED_BENCHMARK_REPORT.md`](docs/EXTENDED_B
 ## License
 
 GNU General Public License v3.0 or later (`GPL-3.0-or-later`) — see [`LICENSE`](LICENSE).
+
+
+## Mandatory 50 MB final-media rule
+
+Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.

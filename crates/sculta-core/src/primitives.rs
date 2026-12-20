@@ -5,7 +5,7 @@ use crate::analytic::{AnalyticSurface, SurfaceRef, MIN_ANALYTIC_CURVED_SEGS};
 use crate::math::Vec3;
 use crate::mesh::PolyMesh;
 use smallvec::smallvec;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::f64::consts::PI;
 
 /// Axis-aligned box centered at the origin with dimensions (sx, sy, sz).

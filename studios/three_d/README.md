@@ -25,3 +25,6 @@ When the Sculta CLI is not on PATH, pass `--sculta-bin /path/to/sculta`. The gen
 6. Re-import/inspect outputs when possible, and return the source, GLB, preview, blueprint and manifest.
 
 For a coordinated event with VFX and SFX, use [Sculta Creative Studio](../creative_studio.py) and its [agent skill](../../skills/sculta-creative-studio/SKILL.md).
+
+
+Generated final 3D GLB deliverables must be at least **50,000,000 bytes (50 MB)**. Preview PNGs, blueprints, source scripts, manifests and imported human sources are exempt. The 3D Studio checks the actual GLB file before reporting a generated result; undersized models fail, and the agent must improve genuine geometry/detail rather than pad the file. The shared floor is configured by `SCULTA_EFFECTS_MIN_MEDIA_BYTES`.

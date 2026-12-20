@@ -3,11 +3,29 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest.mock import patch
 
-from studios.sfx.sfx_studio import generate_sound, synthesize
+from studios.sfx.sfx_studio import PRESETS, generate_sound, synthesize
 
 
 class SfxStudioTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._media_policy_test_patch = patch("studios.media_policy.MIN_FINAL_MEDIA_BYTES", 1)
+        cls._media_policy_test_patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._media_policy_test_patch.stop()
+        super().tearDownClass()
+    def test_short_final_sfx_is_rejected_before_writing_under_50mb_policy(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with patch("studios.media_policy.MIN_FINAL_MEDIA_BYTES", 50_000_000):
+                with self.assertRaisesRegex(ValueError, "short-form preset renderer"):
+                    generate_sound("impact", temp, duration=0.5, sample_rate=44100)
+            self.assertFalse(Path(temp, "impact.wav").exists())
+
     def test_generates_real_pcm_wav_and_metadata(self):
         with tempfile.TemporaryDirectory() as temp:
             result = generate_sound("impact", temp, duration=0.12, sample_rate=12000, seed=4)
@@ -46,6 +64,51 @@ class SfxStudioTests(unittest.TestCase):
     def test_invalid_audio_duration_is_rejected(self):
         with self.assertRaises(ValueError):
             synthesize("explosion", 0.01)
+
+
+    def test_every_preset_produces_stems_and_signal_metrics(self):
+        for preset in PRESETS:
+            with self.subTest(preset=preset), tempfile.TemporaryDirectory() as temp:
+                result = generate_sound(preset, temp, duration=0.12, sample_rate=8000, seed=13)
+                self.assertGreaterEqual(len(result["layers"]), 2)
+                self.assertTrue(all(Path(path).is_file() for path in result["layers"]))
+                metadata = json.loads(Path(result["metadata"]).read_text(encoding="utf-8"))
+                self.assertGreater(metadata["mix"]["rms"], 0.0)
+                self.assertLessEqual(metadata["mix"]["peak"], 1.0)
+                self.assertIn("crestFactor", metadata["mix"])
+                self.assertTrue(metadata["quality"]["listeningRequired"])
+                self.assertIn("godot", metadata["engineProfiles"])
+
+    def test_engine_target_is_recorded(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = generate_sound("impact", temp, duration=0.1, sample_rate=8000, engine="roblox")
+            metadata = json.loads(Path(result["metadata"]).read_text(encoding="utf-8"))
+            self.assertEqual(metadata["engineTarget"], "roblox")
+            self.assertEqual(metadata["engineProfiles"]["roblox"]["rollOffMode"], "InverseTapered")
+
+    def test_every_preset_is_deterministic(self):
+        for preset in PRESETS:
+            with self.subTest(preset=preset):
+                a, meta_a = synthesize(preset, 0.08, sample_rate=8000, seed=99)
+                b, meta_b = synthesize(preset, 0.08, sample_rate=8000, seed=99)
+                self.assertEqual(a, b)
+                self.assertEqual(meta_a["frames"], meta_b["frames"])
+
+
+    def test_signal_metadata_includes_spectral_and_temporal_diagnostics(self):
+        _, metadata = synthesize("explosion", 0.4, sample_rate=12000, seed=31)
+        for key in ("peakDbfs", "rmsDbfs", "zeroCrossingRate", "silenceRatio", "attackRms", "bodyRms", "tailRms", "bandEnergyShare"):
+            self.assertIn(key, metadata["mix"])
+        self.assertIn("preLimiterPeak", metadata)
+        self.assertIn("limiterReductionDb", metadata)
+        self.assertTrue(metadata["quality"]["listeningRequired"])
+
+    def test_layer_recipe_exposes_adsr_and_filter_motion(self):
+        _, metadata = synthesize("wind", 1.0, sample_rate=12000, seed=9)
+        wind = next(layer for layer in metadata["layerRecipes"] if layer["name"] == "wind-bed")
+        self.assertGreater(wind["sustain"], 0.0)
+        self.assertGreater(wind["release"], 0.0)
+        self.assertIsNotNone(wind["cutoffEnd"])
 
 
 if __name__ == "__main__":

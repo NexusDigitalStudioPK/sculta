@@ -1,0 +1,31 @@
+name: sculta-sculpt
+
+on:
+  push:
+    paths:
+      - "crates/sculta-sculpt/**"
+      - "Cargo.toml"
+      - ".github/workflows/sculta-sculpt.yml"
+  pull_request:
+    paths:
+      - "crates/sculta-sculpt/**"
+      - "Cargo.toml"
+      - ".github/workflows/sculta-sculpt.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test opt-in sculpt crate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Run crate tests
+        run: cargo test -p sculta-sculpt
+      - name: Run Clippy
+        run: cargo clippy -p sculta-sculpt --all-targets

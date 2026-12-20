@@ -9,6 +9,16 @@ from studios.creative_studio import build_project
 
 
 class CreativeStudioTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._media_policy_test_patch = patch("studios.media_policy.MIN_FINAL_MEDIA_BYTES", 1)
+        cls._media_policy_test_patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._media_policy_test_patch.stop()
+        super().tearDownClass()
     def _brief(self, engine="generic"):
         return {
             "project": "Demo Game",
@@ -36,6 +46,10 @@ class CreativeStudioTests(unittest.TestCase):
             self.assertEqual(manifest["eventId"], "heavy-impact")
             self.assertEqual(len(manifest["vfx"]), 1)
             self.assertEqual(len(manifest["sfx"]), 1)
+            self.assertEqual(manifest["quality"]["status"], "manual-review-required")
+            self.assertTrue(manifest["quality"]["audioAuditionRequired"])
+            self.assertTrue(manifest["vfx"][0]["qualityReport"]["path"].endswith("quality_report.json"))
+            self.assertGreaterEqual(len(manifest["sfx"][0]["layerStems"]), 2)
             for layer in manifest["vfx"] + manifest["sfx"]:
                 for receipt in (layer.get("png"), layer.get("manifest"), layer.get("wav"), layer.get("metadata")):
                     if receipt:
@@ -104,6 +118,21 @@ class CreativeStudioTests(unittest.TestCase):
             brief["vfx"][0]["preset"] = "not-a-preset"
             with self.assertRaises(ValueError):
                 build_project(brief, temp)
+
+
+    def test_builds_curated_template_with_engine_profiles_and_stems(self):
+        from studios.template_catalog import load_template
+        with tempfile.TemporaryDirectory() as temp:
+            brief = load_template("lightning-strike")
+            brief["engine"] = "godot"
+            with patch("studios.three_d.three_d_studio._resolve_sculta_binary", return_value=None):
+                result = build_project(brief, temp)
+            self.assertEqual(result["engine"], "godot")
+            manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+            self.assertGreaterEqual(len(manifest["vfx"]), 3)
+            self.assertTrue(manifest["integration"]["engineIntegrationProfiles"])
+            self.assertTrue(all(layer["layerStems"] for layer in manifest["sfx"]))
+            self.assertTrue(all(layer["flipbook"]["columns"] > 0 for layer in manifest["vfx"]))
 
 
 if __name__ == "__main__":

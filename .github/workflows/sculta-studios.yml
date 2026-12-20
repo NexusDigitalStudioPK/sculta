@@ -1,0 +1,61 @@
+name: sculta-studios
+
+on:
+  push:
+    paths:
+      - "studios/**"
+      - "skills/sculta-vfx-studio/**"
+      - "skills/sculta-sfx-studio/**"
+      - "skills/sculta-creative-studio/**"
+      - "skills/sculta-effects-director/**"
+      - "docs/agent-vfx-sfx-studios.md"
+      - "docs/agent-creative-studio.md"
+      - ".github/workflows/sculta-studios.yml"
+      - "integrations/**"
+      - "docs/**"
+      - "skills/**"
+      - "scripts/build_effects_production_zip.py"
+      - "scripts/build_universal_studios_zipapp.py"
+      - "README.md"
+      - "SKILL.md"
+      - "AGENTS.md"
+  pull_request:
+    paths:
+      - "studios/**"
+      - "skills/sculta-vfx-studio/**"
+      - "skills/sculta-sfx-studio/**"
+      - "skills/sculta-creative-studio/**"
+      - "skills/sculta-effects-director/**"
+      - "docs/agent-vfx-sfx-studios.md"
+      - "docs/agent-creative-studio.md"
+      - ".github/workflows/sculta-studios.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-studios:
+    name: VFX, SFX and event-template tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile all studios
+        run: python -m compileall -q studios
+      - name: Run studio test suite
+        run: python -m unittest discover -s studios -p 'test*.py' -v
+      - name: Build portable MCP zipapp
+        run: python scripts/build_universal_studios_zipapp.py --output dist/sculta-studios.pyz
+      - name: Build Effects production source ZIP
+        run: python scripts/build_effects_production_zip.py --output dist/sculta-effects-production-pipeline-source.zip
+      - name: Upload distributable bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: sculta-effects-production-bundles
+          path: |
+            dist/sculta-studios.pyz
+            dist/sculta-effects-production-pipeline-source.zip
+          if-no-files-found: error
+          retention-days: 30

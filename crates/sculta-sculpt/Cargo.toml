@@ -1,0 +1,12 @@
+[package]
+name = "sculta-sculpt"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Opt-in, bounded CPU sculpting and texture utilities for Sculta"
+
+[dependencies]
+
+[lints]
+workspace = true

@@ -201,7 +201,19 @@ For detailed agent instructions, read [docs/agent-high-poly-assets.md](docs/agen
 - Never claim that file size is unlimited. Actual limits are available RAM, CPU time, export format, and downstream application capacity.
 
 
-## VFX and SFX Studios
+## Unified Human + Agent VFX/SFX Effects Pipeline
+
+For any real game VFX/SFX production request, use the shared Effects Pipeline rather than isolated prompts/presets. It gives humans a browser-based timeline/asset editor and all MCP-capable agents a single `sculta-effects` tool surface over the same persistent projects. Read `docs/effects-pipeline-architecture.md` and `skills/sculta-effects-pipeline/SKILL.md`.
+
+- Human UI: `python -m studios.effects_pipeline.server --host 127.0.0.1 --port 8765`.
+- Agent MCP: `python -m studios.effects_pipeline.mcp_server`.
+- Required result handoff: create project, add VFX and SFX layers, render, poll job, **call `get_result`** and return both `vfx[]` and `sfx[]` files/URLs/hashes/sizes plus the mixdown. ZIP64 export is available for large projects.
+- Human-created visual/audio files are first-class timeline layers in the same project. Stream originals to disk; never encode huge media into tool messages.
+- Human review of the actual VFX and matched-level SFX audition remain mandatory.
+
+Bloxbot adapter: `integrations/bloxbot/ScultaEffectsPanel.tsx`, `integrations/bloxbot/mcp-config.json`, and `skills/sculta-bloxbot-effects/SKILL.md`.
+
+## VFX and SFX Studios (standalone/low-level)
 
 For game effects or audio, use the dedicated agent studios to generate actual files instead of returning only text prompts. Read [`docs/agent-vfx-sfx-studios.md`](docs/agent-vfx-sfx-studios.md).
 
@@ -233,3 +245,13 @@ The brief supplies `geometry.code`, a list of VFX layers and a list of SFX layer
 - **Keep scenes clean:** Prefix intermediate meshes with `_` (`_cut`, `_body`) so only final parts enter `scene.parts`, or remove stale parts with `del("name")`.
 - **3D-print readiness:** Decide `render-only` vs. `print` upfront—for printable parts, start with `units("mm")`, use higher segment counts (`segs=64`) on measured bores/cylinders, and model functional mating faces/holes before aesthetic bevels.
 - **Strict verification:** Never deliver a mesh that fails `--strict` (`WT=ok NM=0`). Strict mode also rejects Booleans that required shifting the tool (`SCULTA_BOOLEAN_APPROXIMATE`). If you accepted a shift in permissive mode, undo the operation or restore a clean checkpoint before resuming strict work.
+
+
+## VFX/SFX self-review loop
+
+After generating VFX flipbooks or SFX WAVs, use the [sculta-vfx-sfx-review skill](skills/sculta-vfx-sfx-review/SKILL.md) and connect `python3 -m studios.review.mcp_server`. Follow docs/effects-quality-standard.md and the mandatory lint → inspect texture/telemetry → human audition → evidence-based critique → narrow patch → compare → final export loop. The review server is separate from the 3D MCP server and requires FFmpeg/FFprobe.
+
+
+## Mandatory 50 MB final-media rule
+
+Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.

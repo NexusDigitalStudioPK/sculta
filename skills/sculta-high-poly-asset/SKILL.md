@@ -34,3 +34,8 @@ Read the repository's `docs/agent-high-poly-assets.md` runbook first. Follow its
 ## Sculta versus external tools
 
 Sculta is not currently a replacement for a full sculpting suite. Use it for precision construction, CSG, assembly, manifold validation, and interchange. Route dense character sculpting, multi-million-polygon terrain, retopology, texture painting, rigging, and baking to supported specialist tools when available. Do not invent integrations or claim these features are native Sculta capabilities.
+
+
+## Mandatory 50 MB final-media rule
+
+Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.

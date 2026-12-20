@@ -17,8 +17,9 @@ from typing import Any
 from studios.sfx.sfx_studio import PRESETS as SFX_PRESETS, generate_sound
 from studios.three_d.three_d_studio import generate_model
 from studios.vfx.vfx_studio import PRESETS as VFX_PRESETS, generate_flipbook
+from studios.template_catalog import load_template, template_ids
 
-ENGINES = {"generic", "roblox", "unity", "unreal"}
+ENGINES = {"generic", "roblox", "unity", "unreal", "godot", "web"}
 MAX_LAYERS = 16
 MAX_GEOMETRY_CHARS = 1_000_000
 
@@ -120,14 +121,23 @@ def build_project(
             tint=tint,
         )
         png_path, manifest_path = Path(result["png"]), Path(result["manifest"])
+        vfx_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        flipbook_data = vfx_manifest["flipbook"]
         generated_vfx.append({
             "name": name, "preset": preset,
             "png": _receipt(png_path, root),
             "manifest": _receipt(manifest_path, root),
+            "quality": result["qualityStatus"],
+            "qualityReport": _receipt(Path(result["quality"]), root),
+            "preview": _receipt(Path(result["preview"]), root),
             "flipbook": {
-                "frames": result["frames"], "width": result["width"], "height": result["height"],
-                "engine": result["engine"],
+                "frames": result["frames"], "columns": flipbook_data["columns"], "rows": flipbook_data["rows"],
+                "fps": flipbook_data["fps"], "loop": flipbook_data["loop"],
+                "blendMode": vfx_manifest["rendering"]["blendMode"],
+                "width": result["width"], "height": result["height"], "engine": result["engine"],
             },
+            "onsetSeconds": float(layer.get("onset_seconds", 0.0)),
+            "playback": "Loop" if flipbook_data["loop"] else "OneShot",
         })
 
     generated_sfx = []
@@ -150,11 +160,15 @@ def build_project(
             seed=int(layer.get("seed", 19 + index)),
             volume=float(layer.get("volume", 0.85)),
             pitch=float(layer.get("pitch", 1.0)),
+            engine=engine,
         )
         generated_sfx.append({
             "name": name, "preset": preset, "volume": float(layer.get("volume", 0.85)),
             "wav": _receipt(Path(result["wav"]), root),
             "metadata": _receipt(Path(result["metadata"]), root),
+            "onsetSeconds": float(layer.get("onset_seconds", 0.0)),
+            "layerStems": [_receipt(Path(path), root) for path in result["layers"]],
+            "quality": result["qualityStatus"],
             "audio": {
                 "durationSeconds": result["durationSeconds"],
                 "sampleRate": result["sampleRate"],
@@ -171,8 +185,25 @@ def build_project(
         "geometry": geometry_result,
         "vfx": generated_vfx,
         "sfx": generated_sfx,
+        "quality": {
+            "automatedChecks": "VFX flipbook coverage/frame-change checks and SFX peak/RMS/DC checks are recorded in per-layer reports.",
+            "visualInspectionRequired": True,
+            "audioAuditionRequired": True,
+            "status": "manual-review-required",
+            "warnings": [
+                f'VFX layer {layer["name"]} requires review: see its qualityReport.'
+                for layer in generated_vfx if layer["quality"] != "pass"
+            ] + [
+                f'SFX layer {layer["name"]} requires review: see its metadata and audition the WAV/stems.'
+                for layer in generated_sfx
+            ],
+        },
         "integration": {
-            "eventTiming": event_details,
+             "eventTiming": event_details,
+            "engineIntegrationProfiles": {
+                "vfx": json.loads((root / layer["manifest"]["path"]).read_text(encoding="utf-8"))["engineProfiles"][engine]
+                for layer in generated_vfx
+            },
             "notes": [
                 "All assets in this manifest share one event ID and project root.",
                 "VFX flipbooks and SFX WAVs are generated files; engine upload/import and runtime wiring remain a separate integration step.",
@@ -200,6 +231,10 @@ def build_project(
                 f'            Name = "{layer["name"]}",',
                 '            Texture = "rbxassetid://REPLACE_WITH_UPLOADED_TEXTURE_ID",',
                 f'            Frames = {layer["flipbook"]["frames"]},',
+                f'            Columns = {layer["flipbook"]["columns"]}, Rows = {layer["flipbook"]["rows"]},',
+                f'            FPS = {layer["flipbook"]["fps"]}, Loop = {str(layer["flipbook"]["loop"]).lower()},',
+                f'            BlendMode = "{layer["flipbook"]["blendMode"]}",',
+                f'            OnsetSeconds = {layer["onsetSeconds"]},',
                 "        },",
             ])
         lines.extend(["    },", "    SFX = {"])
@@ -210,6 +245,9 @@ def build_project(
                 '            SoundId = "rbxassetid://REPLACE_WITH_UPLOADED_AUDIO_ID",',
                 f'            Volume = {layer["volume"]},',
                 f'            DurationSeconds = {layer["audio"]["durationSeconds"]},',
+                f'            OnsetSeconds = {layer.get("onsetSeconds", 0.0)},',
+                '            RollOffMode = "InverseTapered",',
+                '            RollOffMinDistance = 8, RollOffMaxDistance = 120,',
                 "        },",
             ])
         lines.extend(["    },", "}", ""])
@@ -227,13 +265,24 @@ def build_project(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Sculta Creative Studio: coordinate 3D + VFX + SFX assets.")
     parser.add_argument("build", nargs="?", default="build")
-    parser.add_argument("--brief", required=True, help="JSON project/event brief")
+    parser.add_argument("--brief", default=None, help="JSON project/event brief")
+    parser.add_argument("--template", choices=template_ids(), help="Use a curated VFX/SFX event template")
+    parser.add_argument("--engine", choices=sorted(ENGINES), default=None, help="Override the template or brief target engine")
     parser.add_argument("--output-dir", default="output/creative-studio")
     parser.add_argument("--sculta-bin", default=None, help="Optional path/name of the Sculta CLI binary")
     parser.add_argument("--timeout", type=int, default=300)
     args = parser.parse_args(argv)
     try:
-        brief = json.loads(Path(args.brief).read_text(encoding="utf-8"))
+        if args.brief and args.template:
+            parser.error("choose either --brief or --template, not both")
+        if args.template:
+            brief = load_template(args.template)
+        elif args.brief:
+            brief = json.loads(Path(args.brief).read_text(encoding="utf-8"))
+        else:
+            parser.error("provide --brief or --template")
+        if args.engine is not None:
+            brief["engine"] = args.engine
         result = build_project(brief, args.output_dir, args.sculta_bin, args.timeout)
         print(json.dumps(result, indent=2))
         return 0 if result["geometryStatus"] in {"generated", "source_only"} else 2

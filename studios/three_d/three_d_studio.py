@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from studios.media_policy import validate_final_media
 from typing import Any
 
 MAX_SOURCE_CHARS = 1_000_000
@@ -93,6 +94,8 @@ def generate_model(
                 for filename in ("asset.glb", "preview.png", "blueprint.svg"):
                     path = root / filename
                     if path.is_file() and path.stat().st_size:
+                        if filename != "preview.png":
+                            validate_final_media(path, f"Sculta 3D {filename} deliverable")
                         result["outputs"].append(_receipt(path, root))
                 if not any(item["path"] == "asset.glb" for item in result["outputs"]):
                     result["status"] = "incomplete"

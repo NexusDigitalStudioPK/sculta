@@ -1,86 +1,69 @@
 # Sculta Documentation
 
-Sculta (`v0.4.7`) is a headless, pure-Rust 3D polyhedral modeling engine built for AI agents, edge runtimes, CI pipelines, and developers. It runs through a native CLI (`sculta`), a zero-dependency universal npm WASM package (`sculta` for Node.js, Cloudflare Workers, Edge, and browsers), an MCP stdio server (`sculta-mcp` / `sculta-mcp`), an opt-in HTTP microservice (`sculta-server`), and an offline Python sandbox kit (`sandbox/sculta.py`).
+Sculta is a headless pure-Rust geometry engine with optional Python production studios. The core kernel stays small and dependency-light; higher-level media workflows live under `studios/`.
 
-```mermaid
-flowchart LR
-  subgraph Callers
-    A["AI Agent (MCP / CLI)"]
-    B["JS / Edge / Browser App"]
-    C["HTTP Client / Sandbox"]
-  end
-  subgraph Surfaces["Runtime Surfaces"]
-    S1["sculta-cli / sculta-mcp"]
-    S2["sculta (WASM / workerd / edge)"]
-    S3["sculta-server (HTTP / scratch)"]
-  end
-  subgraph Core["Shared Pure-Rust Core"]
-    L["sculta-lang (Pipe / DSL / GBNF)"]
-    K["sculta-core (f64 PolyMesh + CoW + Invariants)"]
-  end
-  subgraph Outputs["Verified Artifacts"]
-    O1["GLB / STEP / 3MF / STL / OBJ"]
-    O2["4-View PNG / 3-View SVG"]
-  end
-  A --> S1
-  A --> S2
-  B --> S2
-  C --> S3
-  S1 --> L
-  S2 --> L
-  S3 --> L
-  L --> K
-  K --> O1
-  K --> O2
-```
+## Start here
 
-## Choose a starting point
-
-| If you want to... | Start here |
-| --- | --- |
-| Let a coding agent install and verify Sculta for you | [Agent-driven setup runbook (`docs/agent-setup.md`)](agent-setup.md) |
-| Build and verify your first 3D part from scratch | [Tutorial: Build your first watertight part](tutorials/first-part.md) |
-| Connect Claude Code, Cursor, Codex, ChatGPT VM, or a local LLM | [How to connect AI agents (MCP, CLI, GBNF, and Sandboxes)](how-to/connect-ai-agents.md) |
-| Embed `sculta` in Node.js, Cloudflare Workers, Edge, or browsers | [How to embed sculta in JS, Edge, and Browsers](how-to/embed-wasm-js.md) |
-| Deploy to AWS, Cloudflare, Docker, `boat.dev`, or air-gapped VMs | [How to deploy Sculta (HTTP, Docker, Cloud, and Sandboxes)](how-to/deploy-http-server.md) |
-| Model in millimeters/inches or clean up existing meshes | [How to work with units and process existing meshes](how-to/units-and-mesh-processing.md) |
-| Look up CLI flags, exit codes, and native vs WASM parity | [Reference: CLI (sculta and sculta)](reference/cli.md) |
-| Look up `Sculta-Pipe`, `Sculta-DSL`, spec topics, and formats | [Reference: Language, units, and formats](reference/language-and-formats.md) |
-| Look up MCP tool schemas, JS/TS/Edge API, and HTTP endpoints | [Reference: MCP, JS/TS, and HTTP APIs](reference/apis.md) |
-| Understand why Sculta uses polyhedral invariants and strict budgets | [Explanation: Why Sculta exists](explanation/why-sculta.md) |
-| Understand the 6-crate workspace and transactional kernel | [Explanation: Architecture](explanation/architecture.md) |
+| Goal | Documentation |
+|---|---|
+| Understand the repository layout and ownership boundaries | [Repository map and architecture](repository-map-and-architecture.md) |
+| Set up Sculta with an AI coding agent | [Agent setup runbook](agent-setup.md) |
+| Create and verify 3D geometry | [First-part tutorial](tutorials/first-part.md) |
+| Connect MCP clients, CLI and constrained decoding | [Agent connection guide](how-to/connect-ai-agents.md) |
+| Create, import, edit and deliver VFX/SFX | [Effects Pipeline architecture](effects-pipeline-architecture.md) |
+| Use standalone VFX/SFX generators | [VFX/SFX runbook](agent-vfx-sfx-studios.md) |
+| Iterate on media with inspection and QA | [VFX/SFX quality standard](effects-quality-standard.md) and [review skill](../skills/sculta-vfx-sfx-review/SKILL.md) |
+| Coordinate 3D + VFX + SFX for one game event | [Creative Studio runbook](agent-creative-studio.md) |
+| Plan sculpting, texture baking and game-ready exports | [Sculpt/texture runbook](agent-sculpt-texture-pipeline.md) |
+| Embed the WASM engine in JS, Edge or browsers | [JS/WASM embedding](how-to/embed-wasm-js.md) |
+| Deploy the optional HTTP service | [Deployment guide](how-to/deploy-http-server.md) |
+| Work with units and imported meshes | [Units and mesh processing](how-to/units-and-mesh-processing.md) |
 
 ## Agent entry points
 
-These root files are packaged inside the `sculta` npm tarball and tuned for coding agents:
+- [`AGENTS.md`](../AGENTS.md) — repository-wide coding-agent instructions.
+- [`SKILL.md`](../SKILL.md) — root Sculta agent skill.
+- [`llms.txt`](../llms.txt) — machine-readable repository index.
+- [Agent setup](agent-setup.md) — setup and verification steps.
+- [Agent VFX/SFX runbook](agent-vfx-sfx-studios.md) — media generation workflow.
+- [Agent Creative Studio runbook](agent-creative-studio.md) — multi-studio event orchestration.
 
-- [`docs/agent-setup.md`](agent-setup.md): Self-contained interactive setup runbook for coding agents (with truncation guard and per-step checks).
-- [`SKILL.md`](../SKILL.md): Drop-in agent skill with five smoke-tested `Sculta-Pipe` recipes.
-- [`AGENTS.md`](../AGENTS.md): Compact agent workflow rules and CLI/MCP invocation guide.
-- [`agent-vfx-sfx-studios.md`](agent-vfx-sfx-studios.md): Runbook for generating visual effects and sound assets.
-- [`studios/`](../studios/README.md): 3D, VFX and SFX tools, usage guides and tests.
-- [`sculta-3d-studio`](../skills/sculta-3d-studio/SKILL.md): Dedicated 3D geometry agent skill.
-- [`sculta-vfx-studio`](../skills/sculta-vfx-studio/SKILL.md) / [`sculta-sfx-studio`](../skills/sculta-sfx-studio/SKILL.md): Dedicated VFX and SFX agent skills.
-- [`agent-creative-studio.md`](agent-creative-studio.md): Shared workflow coordinating 3D + VFX + SFX assets under one event ID.
-- [`sculta-creative-studio`](../skills/sculta-creative-studio/SKILL.md): One agent skill for the complete three-studio pipeline.
-- [Creative Studio example](../examples/creative-studio/README.md): Runnable multi-layer impact event brief.
-- [`llms.txt`](../llms.txt): Self-contained machine-readable language cheat sheet and repository index.
-- [`grammar/sculta_pipe.gbnf`](../grammar/sculta_pipe.gbnf): Formal GBNF grammar for constrained local-LLM decoding.
+## Production studios
 
-## Contributor docs and blueprints
+See the [studios index](../studios/README.md) for capabilities, commands and boundaries.
 
-- [`CONTRIBUTING.md`](../CONTRIBUTING.md): Hard budgets for binary size, MCP tokens, strict manifoldness, and opt-in crates.
-- [`ROADMAP.md`](../ROADMAP.md): Project roadmap and milestone status.
-- [`contribute/README.md`](../contribute/README.md): Design blueprints for planned opt-in addons (`sculta-print`, `sculta-ue`, craftsmanship, retopology feasibility).
+| Component | Responsibility |
+|---|---|
+| `studios/three_d/` | Geometry-driven 3D asset production |
+| `studios/vfx/` | Engine-neutral VFX recipes and flipbook rendering |
+| `studios/sfx/` | Procedural sound recipes and WAV rendering |
+| `studios/effects_pipeline/` | Persistent projects, timeline, imports, render jobs, browser UI and human review |
+| `studios/review/` | Media inspection, telemetry, comparisons and revision QA |
+| `studios/templates/` | Reusable event recipes |
+| `studios/creative_studio.py` | Cross-studio event orchestration |
 
-## Archived benchmark and engineering reports
+## Integrations and reusable skills
 
-Historical phase reports and verification records remain at their original paths:
+- [Bloxbot adapter](../integrations/bloxbot/README.md) — panel adapter and MCP configuration; mounting it into a separate Bloxbot application still requires that application's source repository.
+- [Agent integration configs](../integrations/agents/README.md) — generic MCP setup.
+- [Skills](../skills/) — reusable focused agent workflows.
+- [Examples](../examples/) — runnable recipes and sample projects.
 
-- [Extended Benchmark Report (12 models across 10 labs)](EXTENDED_BENCHMARK_REPORT.md)
-- [Independent Automated Verification Report](VERIFICATION_REPORT.md)
-- [Phase 1.1: Blender 5.3 Architecture Audit](PHASE1_ARCHITECTURE_AUDIT.md)
-- [Phase 1.2: Headless Blender Baseline Report](PHASE1_BASELINE_REPORT.md)
-- [Phase 2.4: Command Language Ablation](PHASE2_LANGUAGE_ABLATION.md)
-- [Autoresearch Hill-Climb Log](AUTORESEARCH_HILLCLIMB.md)
-- [Interactive HTML Showcase (`docs/showcase.html`)](showcase.html)
+## Reference and design
+
+- [CLI reference](reference/cli.md)
+- [Language and formats](reference/language-and-formats.md)
+- [MCP, JS and HTTP APIs](reference/apis.md)
+- [Architecture explanation](explanation/architecture.md)
+- [Why Sculta exists](explanation/why-sculta.md)
+- [Contributor blueprints](../contribute/README.md)
+- [Roadmap](../ROADMAP.md)
+
+## Verification reports
+
+Historical benchmark and engineering reports are retained at their original paths:
+[Extended benchmarks](EXTENDED_BENCHMARK_REPORT.md) · [Verification report](VERIFICATION_REPORT.md) · [Phase 1 architecture audit](PHASE1_ARCHITECTURE_AUDIT.md) · [Phase 1 baseline](PHASE1_BASELINE_REPORT.md) · [Language ablation](PHASE2_LANGUAGE_ABLATION.md) · [Autoresearch log](AUTORESEARCH_HILLCLIMB.md).
+
+## Contribution rule
+
+Update the nearest README, this documentation hub, the relevant skill and a runnable example whenever a public workflow changes. Do not describe a feature as integrated or production-ready until the end-to-end workflow has been tested.

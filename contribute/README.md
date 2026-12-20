@@ -4,6 +4,7 @@ These blueprints describe upcoming features and opt-in addons. We welcome feedba
 
 Link to the blueprint and include a concrete example of your use case. See the [contributor guide](../CONTRIBUTING.md) for more detail.
 
+- [`sculta-sculpt.md`](sculta-sculpt.md) — **Sculpt & PBR texture pipeline** (opt-in high-poly processing, UV diagnostics, baking, displacement, LODs, GLB round-trip; proposal, not yet shipped)
 - [`sculta-print.md`](sculta-print.md) — **3D Printing addon** (DFM checks, printer profiles, auto-orient, multi-color `.3mf`)
 - [`sculta-ue.md`](sculta-ue.md) — **Unreal Engine addon** (`UCX_`/`UBX_` collision, UV2, LODs, `.usda`)
 - [`craftsmanship.md`](craftsmanship.md) — **Core craftsmanship** (`--critique` lint, `assert` contracts, `def` macros, preview modes)

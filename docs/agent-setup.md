@@ -4,6 +4,10 @@ You are a coding agent with a shell, and the person is in this chat. Sculta is a
 
 **Check you have all of it.** This file has six numbered steps, and its last line is `End of setup file.` If you see fewer steps or no such line, you were given a summary or a truncated copy. Do not start. Fetch the exact file with `curl -fsSL https://raw.githubusercontent.com/wrong-nebula/sculta/main/docs/agent-setup.md` and read all of it.
 
+## Updated Sculta Studios source and portable bundles
+
+Build `sculta-effects-production-pipeline-source.zip` with `python scripts/build_effects_production_zip.py` and `sculta-studios.pyz` with `python scripts/build_universal_studios_zipapp.py`. The source bundle includes the 50 MB final-media validator, tests, MCP configurations, Bloxbot adapter, agent skills and docs. CI publishes both outputs together. The source ZIP is not itself subject to the media-size floor; each generated final media file is.
+
 ## Rules for you
 
 - Never modify shell profiles (`~/.zshrc`, `~/.bashrc`, `~/.profile`) or agent/IDE config files (`~/.claude.json`, `~/.cursor/mcp.json`, `~/.codex/config.toml`, etc.) without asking the person first and showing the exact change.
