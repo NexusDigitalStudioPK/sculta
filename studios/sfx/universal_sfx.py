@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import wave
 from pathlib import Path
+from studios.media_policy import validate_final_media
 from typing import Any
 
 from studios.mcp_stdio import output_root, safe_path, write_json
@@ -250,6 +251,7 @@ def export_recipe(source: dict[str, Any], output_dir: str,
     wav_path = out / "sound.wav"
     if "wav" in formats or "ogg" in formats:
         _write_wav(wav_path, pcm, recipe["sampleRate"])
+        validate_final_media(wav_path, "universal SFX WAV master")
         paths["wavMaster"] = str(wav_path.relative_to(output_root()))
     if "ogg" in formats:
         ffmpeg = shutil.which("ffmpeg")
@@ -260,6 +262,7 @@ def export_recipe(source: dict[str, Any], output_dir: str,
             "-c:a", "libvorbis", "-q:a", "4", str(ogg_path)], capture_output=True, text=True, timeout=60)
         if proc.returncode != 0:
             raise ValueError("ffmpeg OGG export failed: " + (proc.stderr.strip() or "unknown error"))
+        validate_final_media(ogg_path, "universal SFX OGG master")
         paths["ogg"] = str(ogg_path.relative_to(output_root()))
     if "stems" in formats:
         stem_dir = out / "stems"
@@ -272,6 +275,7 @@ def export_recipe(source: dict[str, Any], output_dir: str,
             stem_name = "".join(c.lower() if c.isalnum() or c in "_-" else "-" for c in layer["name"]).strip("-_") or f"layer-{index+1}"
             stem_path = stem_dir / f"{index+1:02d}-{stem_name}.wav"
             _write_wav(stem_path, stem_pcm, recipe["sampleRate"])
+            validate_final_media(stem_path, f"universal SFX stem {layer['name']}")
             stems[layer["name"]] = {"path": str(stem_path.relative_to(output_root())), "audio": stem_meta}
         paths["stems"] = stems
     if "json" in formats:
