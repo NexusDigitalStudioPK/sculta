@@ -31,6 +31,26 @@ class ReviewSafetyTests(unittest.TestCase):
             self.assertTrue(result["alpha_channel_present"])
             self.assertEqual(result["preview"]["mimeType"], "image/png")
 
+    def test_undersized_final_video_is_removed_before_revision(self):
+        with tempfile.TemporaryDirectory(dir=review_studio.ROOT) as temp:
+            output = Path(temp) / "too-small.mp4"
+
+            def fake_render(script, destination, fast):
+                Path(destination).write_bytes(b"small")
+                return {"path": str(Path(destination).relative_to(review_studio.ROOT)), "fast": fast}
+
+            with patch.object(review_studio, "plan_lint"), \
+                 patch.object(review_studio, "_render", side_effect=fake_render), \
+                 patch.object(review_studio, "validate_final_media",
+                       side_effect=ValueError("below 50 MB")) as validate, \
+                 patch.object(review_studio, "record_revision") as record:
+                with self.assertRaisesRegex(ValueError, "below 50 MB"):
+                    review_studio.render_final({}, str(output))
+
+            validate.assert_called_once()
+            record.assert_not_called()
+            self.assertFalse(output.exists())
+
     def test_audio_comparison_returns_metric_deltas(self):
         with tempfile.TemporaryDirectory(dir=review_studio.ROOT) as temp:
             before = Path(temp) / "before.wav"
