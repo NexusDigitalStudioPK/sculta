@@ -57,6 +57,8 @@ fn icosphere_placement_and_determinism() {
 fn icosphere_rejects_invalid_arguments_and_caps_high_levels() {
     let e = eval_err("ico = icosphere(1, subdiv=2.5)");
     assert!(e.contains("whole numbers"), "{e}");
+    let e = eval_err("ico = icosphere(1, subdiv=-0.5)");
+    assert!(e.contains("whole numbers"), "{e}");
     let e = eval_err("ico = icosphere(0)");
     assert!(e.contains("positive radius"), "{e}");
     let e = eval_err("ico = icosphere(1, 2, 3)");
