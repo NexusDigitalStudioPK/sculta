@@ -10,7 +10,7 @@ import wave
 import zipfile
 from pathlib import Path
 
-from studios.effects_pipeline.core import EffectsPipeline, SCHEMA
+from studios.effects_pipeline.core import EffectsPipeline, MIN_FINAL_MEDIA_BYTES, SCHEMA
 from studios.vfx.vfx_studio import encode_rgba_png
 
 
@@ -19,6 +19,9 @@ class EffectsPipelineTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.old_output = os.environ.get("SCULTA_STUDIOS_OUTPUT")
         os.environ["SCULTA_STUDIOS_OUTPUT"] = self.temp.name
+        from unittest.mock import patch
+        self.media_size_patch = patch('studios.effects_pipeline.core.MIN_FINAL_MEDIA_BYTES', 1)
+        self.media_size_patch.start()
         self.pipeline = EffectsPipeline(root=self.temp.name, max_workers=1)
 
     def tearDown(self):
@@ -27,6 +30,7 @@ class EffectsPipelineTests(unittest.TestCase):
         else:
             os.environ["SCULTA_STUDIOS_OUTPUT"] = self.old_output
         self.pipeline._executor.shutdown(wait=True, cancel_futures=True)
+        self.media_size_patch.stop()
         self.temp.cleanup()
 
     def _project(self):
@@ -40,6 +44,23 @@ class EffectsPipelineTests(unittest.TestCase):
                 return job
             time.sleep(.05)
         self.fail("render job did not complete within the test window")
+
+    def test_final_generated_media_has_a_hard_minimum_size_gate(self):
+        from unittest.mock import patch
+
+        self.assertGreaterEqual(MIN_FINAL_MEDIA_BYTES, 50 * 1024 * 1024)
+        sample = Path(self.temp.name) / 'deliverable.wav'
+        sample.write_bytes(b'genuine-audio')
+        with patch('studios.effects_pipeline.core.MIN_FINAL_MEDIA_BYTES', 50):
+            with self.assertRaisesRegex(ValueError, 'below the required minimum'):
+                self.pipeline._validate_final_media_size(sample, 'test audio')
+        with patch('studios.effects_pipeline.core.MIN_FINAL_MEDIA_BYTES', 10):
+            receipt = self.pipeline._validate_final_media_size(sample, 'test audio')
+        self.assertEqual(receipt['status'], 'pass')
+        self.assertTrue(self.pipeline._is_final_generated_media(Path('effect_flipbook.png')))
+        self.assertTrue(self.pipeline._is_final_generated_media(Path('sound.wav')))
+        self.assertFalse(self.pipeline._is_final_generated_media(Path('preview_4view.png')))
+        self.assertFalse(self.pipeline._is_final_generated_media(Path('effect.json')))
 
     def test_project_contract_is_persistent_and_uses_shared_timeline(self):
         project = self._project()
