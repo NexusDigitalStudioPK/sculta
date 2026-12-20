@@ -97,11 +97,19 @@ def generate_model(
                         # Only the GLB is a generated final 3D asset. The PNG is a preview
                         # and the SVG is a technical blueprint; both are documentation outputs.
                         if filename == "asset.glb":
-                            validate_final_media(path, "Sculta 3D GLB deliverable")
+                            try:
+                                validate_final_media(path, "Sculta 3D GLB deliverable")
+                            except ValueError as error:
+                                # Keep previews/blueprints for diagnosis, but never leave
+                                # an undersized GLB beside them as if it were a deliverable.
+                                path.unlink(missing_ok=True)
+                                result["status"] = "incomplete"
+                                result["warning"] = str(error)
+                                continue
                         result["outputs"].append(_receipt(path, root))
                 if not any(item["path"] == "asset.glb" for item in result["outputs"]):
                     result["status"] = "incomplete"
-                    result["warning"] = "Sculta exited successfully but did not write a non-empty asset.glb."
+                    result.setdefault("warning", "Sculta exited successfully but did not write a non-empty compliant asset.glb.")
             else:
                 result["status"] = "failed"
         except subprocess.TimeoutExpired as error:
