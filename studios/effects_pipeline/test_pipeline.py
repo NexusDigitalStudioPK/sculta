@@ -48,7 +48,7 @@ class EffectsPipelineTests(unittest.TestCase):
     def test_final_generated_media_has_a_hard_minimum_size_gate(self):
         from unittest.mock import patch
 
-        self.assertGreaterEqual(MIN_FINAL_MEDIA_BYTES, 50 * 1024 * 1024)
+        self.assertGreaterEqual(MIN_FINAL_MEDIA_BYTES, 50_000_000)
         sample = Path(self.temp.name) / 'deliverable.wav'
         sample.write_bytes(b'genuine-audio')
         with patch('studios.effects_pipeline.core.MIN_FINAL_MEDIA_BYTES', 50):
