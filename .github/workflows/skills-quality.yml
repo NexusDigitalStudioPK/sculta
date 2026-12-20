@@ -14,6 +14,7 @@ on:
       - "skills/**"
       - "skill-evals/**"
       - "scripts/validate_skills.py"
+      - "scripts/validate_skill_behavior.py"
       - ".github/workflows/skills-quality.yml"
 
 jobs:
