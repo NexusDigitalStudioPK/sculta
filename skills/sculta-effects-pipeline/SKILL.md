@@ -1,6 +1,6 @@
 ---
 name: sculta-effects-pipeline
-description: Operate Sculta's shared persistent VFX/SFX project through its MCP tools: create projects, add/edit layers, render, poll jobs, inspect results and export. Use for agent-side audiovisual production; use effects-human-studio for manual UI work and bloxbot-effects only for Bloxbot setup.
+description: Operate Sculta's shared persistent VFX project and import/review user-provided audio through MCP. Use for VFX layers, render jobs, inspection, comparison and export after capability preflight; generated SFX final export is currently blocked.
 ---
 
 # Sculta Effects Pipeline
