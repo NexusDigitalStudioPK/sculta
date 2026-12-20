@@ -102,6 +102,7 @@ class EffectsPipelineTests(unittest.TestCase):
         self.assertGreaterEqual(report["summary"]["visualAssetsInspected"], 1)
         self.assertGreaterEqual(report["summary"]["audioAssetsInspected"], 1)
         self.assertFalse(report["humanApproval"])
+        self.assertEqual(report["_mcpContent"][0]["type"], "image")
         saved = self.pipeline.get_project(project["id"])
         self.assertFalse(saved["review"]["humanApproval"])
         self.assertEqual(saved["review"]["visual"], "review_required")
