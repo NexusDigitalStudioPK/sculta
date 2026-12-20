@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    "studios/__init__.py", "studios/__main__.py", "studios/mcp_stdio.py", "studios/template_catalog.py",
+    "studios/__init__.py", "studios/__main__.py", "studios/mcp_stdio.py", "studios/template_catalog.py",\n    "studios/browser_agent/__init__.py", "studios/browser_agent/mcp_server.py",
     "studios/vfx/__init__.py", "studios/vfx/vfx_studio.py", "studios/vfx/universal_vfx.py", "studios/vfx/mcp_server.py",
     "studios/sfx/__init__.py", "studios/sfx/sfx_studio.py", "studios/sfx/universal_sfx.py", "studios/sfx/mcp_server.py",
     "studios/effects_pipeline/__init__.py", "studios/effects_pipeline/__main__.py",
