@@ -1,6 +1,6 @@
 ---
 name: sculta-3d-studio
-description: Build, refine, inspect, validate and export high-quality 3D geometry using Sculta's pure-Rust polyhedral kernel and high-poly production workflow.
+description: Build and validate parametric or hard-surface 3D geometry with Sculta. Use when the user asks for watertight parts, assemblies, GLB/STEP/SVG exports or strict geometry checks; use sculpt-studio for sculpt/texture workflows and engine-handoff for import troubleshooting.
 ---
 
 # Sculta 3D Studio
