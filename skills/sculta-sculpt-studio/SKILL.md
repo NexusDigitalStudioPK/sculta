@@ -1,6 +1,6 @@
 ---
 name: sculta-sculpt-studio
-description: Plan and validate high-poly sculpt, displacement, UV, PBR baking, LOD and game-ready export workflows with Sculta; capability-gate every operation and never claim unavailable features.
+description: Capability-gate Sculta sculpting, displacement, UV diagnostics, texture baking and LOD workflows. Use when the request involves high-poly sculpt/texture processing; inspect the current implementation before promising any feature and route unsupported work to an actually available backend.
 ---
 
 # Sculta Sculpt & Texture Studio
