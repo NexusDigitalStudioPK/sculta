@@ -10,7 +10,7 @@ python3 -m studios.vfx.vfx_studio generate \
   --fps 24 --seed 7 --engine roblox --output-dir output/vfx/explosion
 ```
 
-Outputs: `explosion_flipbook.png` (transparent RGBA sprite sheet), `effect.json` (frame layout and emitter settings), and `EffectConfig.lua` when `--engine roblox` is selected. Replace the placeholder asset ID after upload.
+Outputs: `explosion_flipbook.png` (transparent RGBA sprite sheet), `effect.json` (frame layout and emitter settings), and `EffectConfig.lua` when `--engine roblox` is selected. The Roblox scaffold maps to native `ParticleEmitter` flipbook enums, custom grid dimensions and `NumberRange` framerate. Roblox-targeted sheets must use a fully populated grid and a maximum of 30 FPS. Replace the placeholder asset ID after upload.
 
 Presets: `fire`, `explosion`, `impact`, `smoke`, `energy`, `magic`, `portal`, `lightning`, `spark`.
 
