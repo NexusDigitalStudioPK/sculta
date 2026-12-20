@@ -129,6 +129,8 @@ class EffectsPipelineTests(unittest.TestCase):
             comparison = self.pipeline.compare_inspections(
                 project["id"], report["reportPath"], second_report["reportPath"])
         self.assertEqual(comparison["summary"]["comparedVisualLayers"], 1)
+        self.assertEqual(comparison["summary"]["comparedAudioLayers"], 1)
+        self.assertTrue(comparison["audioComparisons"][0]["listening_required"])
         self.assertEqual(comparison["_mcpContent"][0]["type"], "image")
         self.pipeline.record_review(project["id"], visual="approved", audio="approved", approved=True)
         reviewed_result = self.pipeline.get_result(project["id"])
