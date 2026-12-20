@@ -772,7 +772,11 @@ class EffectsPipeline:
                             })
                         elif group == "sfx" and suffix in {".wav", ".wave"}:
                             metrics = review_studio.inspect_audio(str(source))
-                            report["audio"].append({"layerId": layer.get("layerId"), "asset": actual, "metrics": metrics})
+                            audio_snapshot = f"reviews/{review_id}-audio-{len(report['audio']) + 1}.wav"
+                            self._assert_quota(project_id, actual["bytes"])
+                            shutil.copy2(source, project_dir / audio_snapshot)
+                            report["audio"].append({"layerId": layer.get("layerId"), "asset": actual,
+                                                    "metrics": metrics, "audioSnapshotPath": audio_snapshot})
                     except ValueError as exc:
                         report["warnings"].append(f"Skipped {asset.get('path')}: {exc}")
                     except RuntimeError as exc:
@@ -858,6 +862,27 @@ class EffectsPipeline:
 
         old_by_layer = {item.get("layerId"): item for item in before.get("visual", []) if item.get("previewSnapshotPath")}
         comparisons = []
+        audio_comparisons = []
+        for item in after.get("audio", []):
+            old_audio = next((entry for entry in before.get("audio", [])
+                              if entry.get("layerId") == item.get("layerId")
+                              and entry.get("audioSnapshotPath")), None)
+            if not old_audio or not item.get("audioSnapshotPath"):
+                continue
+            old_audio_path = (project_dir / old_audio["audioSnapshotPath"]).resolve()
+            new_audio_path = (project_dir / item["audioSnapshotPath"]).resolve()
+            for candidate in (old_audio_path, new_audio_path):
+                try:
+                    candidate.relative_to(project_dir.resolve())
+                    candidate.relative_to(Path.cwd().resolve())
+                except ValueError as exc:
+                    raise ValueError("audio snapshot escaped the Sculta workspace") from exc
+                if not candidate.is_file():
+                    raise ValueError("audio snapshot is missing; cannot compare revisions")
+            audio_comparisons.append({
+                "layerId": item.get("layerId"),
+                **review_studio.compare_audio(str(old_audio_path), str(new_audio_path)),
+            })
         images = []
         for index, item in enumerate(after.get("visual", [])):
             old = old_by_layer.get(item.get("layerId"))
@@ -885,7 +910,9 @@ class EffectsPipeline:
             "beforeReport": before_report,
             "afterReport": after_report,
             "comparisons": comparisons,
-            "summary": {"comparedLayers": len(comparisons), "status": "comparison_complete" if comparisons else "no_matching_visual_layers"},
+            "audioComparisons": audio_comparisons,
+            "summary": {"comparedVisualLayers": len(comparisons), "comparedAudioLayers": len(audio_comparisons),
+                        "status": "comparison_complete" if comparisons or audio_comparisons else "no_matching_layers"},
             **({"_mcpContent": images} if images else {}),
             "humanVisualReviewRequired": True,
             "artisticApproval": "not_granted",
