@@ -1,6 +1,6 @@
 ---
 name: sculta-bloxbot-effects
-description: Bloxbot-specific workflow for built-in VFX/SFX creation through Sculta's shared Effects MCP and embedded human artist studio.
+description: Connect Bloxbot to Sculta's shared Effects MCP and artist panel. Use when configuring Bloxbot's effects tab, MCP settings or shared project handoff; delegate actual VFX/SFX production steps to sculta-effects-pipeline.
 ---
 
 # Bloxbot + Sculta Effects
