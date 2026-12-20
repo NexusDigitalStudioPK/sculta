@@ -70,3 +70,6 @@ Every generated final media file must individually be at least **50,000,000 byte
 ### Important SFX compatibility limit under the 50 MB rule
 
 Uncompressed mono 16-bit WAV requires about **566.90 seconds at 44.1 kHz** or **520.84 seconds at 48 kHz** to reach 50,000,000 bytes. The current short-form preset renderer is capped at 20 seconds and the universal recipe exporter at 10 seconds. They therefore cannot currently produce a compliant final SFX master/stem under this rule; export is rejected before writing undersized audio. Do not lower the floor, append silence, loop duplicate hits or pad files. A long-form, genuinely sustained audio renderer is required before final SFX delivery can be supported. Recipe evaluation/preview remains available, but it is not a final deliverable.
+
+
+Current SFX preset and universal recipe exporters are short-form (20s/10s) and cannot reach the 50 MB WAV floor; SFX final export is therefore rejected before writing undersized audio. Do not lower the threshold or pad with silence/repeats. A long-form sustained-audio renderer is required.
