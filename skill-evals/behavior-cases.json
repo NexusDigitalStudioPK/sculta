@@ -7,7 +7,7 @@
       "source": "studios/sfx/sfx_studio.py",
       "skill": "skills/sculta-sfx-studio/SKILL.md",
       "required_source": [
-        "required_duration = minimum_duration_seconds(sample_rate)",
+        "required_duration=minimum_duration_seconds(sample_rate)",
         "duration < required_duration",
         "duration > 20"
       ],
