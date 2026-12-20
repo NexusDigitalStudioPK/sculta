@@ -3,15 +3,21 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
-from unittest.mock import patch as _patch
-
-_media_policy_test_patch = _patch('studios.media_policy.MIN_FINAL_MEDIA_BYTES', 1)
-_media_policy_test_patch.start()
 
 from studios.sfx.sfx_studio import PRESETS, generate_sound, synthesize
 
 
 class SfxStudioTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._media_policy_test_patch = patch("studios.media_policy.MIN_FINAL_MEDIA_BYTES", 1)
+        cls._media_policy_test_patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._media_policy_test_patch.stop()
+        super().tearDownClass()
     def test_generates_real_pcm_wav_and_metadata(self):
         with tempfile.TemporaryDirectory() as temp:
             result = generate_sound("impact", temp, duration=0.12, sample_rate=12000, seed=4)
