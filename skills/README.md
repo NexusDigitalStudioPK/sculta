@@ -8,9 +8,9 @@ This folder contains portable Agent Skills. Each skill is a focused, reusable wo
 | Skill | Use it for | Not for |
 |---|---|---|
 | [sculta-asset-brief](sculta-asset-brief/SKILL.md) | Turning a vague asset request into a measurable 3D/VFX/SFX brief before production | Running the generators |
-| [sculta-creative-studio](sculta-creative-studio/SKILL.md) | Coordinating a complete 3D + VFX + SFX gameplay-event package | A single isolated sound or texture |
+| [sculta-creative-studio](sculta-creative-studio/SKILL.md) | Planning and coordinating a cross-domain event brief and handoff | Expecting a final generated 3D+VFX+SFX package while SFX export is blocked |
 | [sculta-effects-director](sculta-effects-director/SKILL.md) | Directing a coherent VFX/SFX event and coordinating specialist skills | Full geometry/texture asset packages |
-| [sculta-effects-pipeline](sculta-effects-pipeline/SKILL.md) | Operating the shared persistent VFX/SFX project, render jobs, results and exports | Bloxbot-only UI mounting details |
+| [sculta-effects-pipeline](sculta-effects-pipeline/SKILL.md) | Operating persistent VFX projects, review jobs and exports after capability preflight | Generated SFX final export under the current 20s/10s renderer caps |
 | [sculta-effects-template-forge](sculta-effects-template-forge/SKILL.md) | Creating or revising reusable gameplay-event templates | Producing a one-off event only |
 
 ### 3D and sculpting
@@ -24,7 +24,7 @@ This folder contains portable Agent Skills. Each skill is a focused, reusable wo
 | Skill | Use it for | Not for |
 |---|---|---|
 | [sculta-vfx-studio](sculta-vfx-studio/SKILL.md) | Designing and producing real-time VFX flipbooks/events | Audio-only tasks |
-| [sculta-sfx-studio](sculta-sfx-studio/SKILL.md) | Sound design, synthesis, stem planning and audio QA | Claiming unsupported long-form final export |
+| [sculta-sfx-studio](sculta-sfx-studio/SKILL.md) | Sound design briefs, procedural recipe evaluation and audio QA planning | Claiming a playable preview or compliant generated final WAV/stems today |
 | [sculta-universal-vfx-mcp](sculta-universal-vfx-mcp/SKILL.md) | Engine-neutral VFX recipe authoring via headless MCP | Human studio UI workflow |
 | [sculta-universal-sfx-mcp](sculta-universal-sfx-mcp/SKILL.md) | Engine-neutral SFX recipe authoring via headless MCP | Human studio UI workflow |
 | [sculta-vfx-sfx-review](sculta-vfx-sfx-review/SKILL.md) | Evidence-based inspection, patching and before/after comparison | Human approval or target-engine approval by proxy |
@@ -53,10 +53,10 @@ This folder contains portable Agent Skills. Each skill is a focused, reusable wo
 - Keep each `SKILL.md` focused, operational and normally below 500 lines.
 - Put detailed schemas, long examples and platform-specific notes in one-hop `references/` files.
 - Descriptions must explain both capability and activation scenarios; near-miss boundaries belong in the description when useful.
-- Every new or materially revised skill needs positive and negative routing cases.
+- Every new or materially revised skill needs positive and negative routing cases plus implementation-grounded behavior contracts where source/tool limits affect completion.
 - Prefer observed Sculta source, tests, tool schemas, failure reports and user corrections over generic web advice.
 - Never claim a test, render, review, integration or capability passed unless evidence exists.
-- Run `python scripts/validate_skills.py` before publishing skill changes.
+- Run `python scripts/validate_skills.py` and `python scripts/validate_skill_behavior.py` before publishing skill changes. These are structural/static contract checks, not live model-routing benchmarks.
 - See `skill-evals/routing-cases.json` and the skill-engineering rubric for iterative evaluation.
 
 ## Global Sculta constraints
