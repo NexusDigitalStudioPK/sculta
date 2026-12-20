@@ -35,6 +35,13 @@ def is_final_media(path: str | Path) -> bool:
     return candidate.suffix.lower() in FINAL_MEDIA_EXTENSIONS and not is_preview_or_metadata(candidate)
 
 
+def minimum_duration_seconds(sample_rate: int, channels: int = 1, bytes_per_sample: int = 2) -> float:
+    """Minimum uncompressed PCM duration needed to meet the per-file byte floor."""
+    if sample_rate <= 0 or channels <= 0 or bytes_per_sample <= 0:
+        raise ValueError("sample_rate, channels and bytes_per_sample must be positive")
+    return MIN_FINAL_MEDIA_BYTES / (sample_rate * channels * bytes_per_sample)
+
+
 def validate_final_media(path: str | Path, role: str = "generated media", minimum_bytes: int | None = None) -> dict[str, int | str]:
     candidate = Path(path)
     if not candidate.is_file():
