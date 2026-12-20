@@ -1,21 +1,75 @@
 # Sculta Studios
 
-Sculta's agent studios are standalone production tools that complement the Rust geometry kernel. Keep VFX/SFX pipelines outside sculta-core and the compact geometry MCP schema.
+Optional production systems layered above the pure-Rust geometry kernel. Keep media dependencies, project persistence and artist-facing interfaces outside `crates/sculta-core`.
 
-| Studio | Generates | Entry point |
+## Studio map
+
+| Component | Responsibility | Entry point |
 |---|---|---|
-| 3D Studio | Geometry source, GLB/preview/blueprint when CLI is present, verification manifest | python3 -m studios.three_d.three_d_studio generate --script model.sculta --output-dir output/3d |
-| VFX Studio | Effect-specific transparent flipbook PNG, playback manifest, per-frame QA and HTML preview | python3 -m studios.vfx.vfx_studio generate --preset explosion --output-dir output/vfx/explosion |
-| SFX Studio | Layered procedural mono PCM WAV, component stems, signal QA and engine metadata | python3 -m studios.sfx.sfx_studio generate --preset impact --output-dir output/sfx/impact |
-| **Effects Pipeline** | Human browser editor, persistent shared VFX/SFX projects, streamed large imports, unified timeline, result manifest, event WAV mixdown and ZIP64 delivery | `python3 -m studios.effects_pipeline.server` / `python3 -m studios.effects_pipeline.mcp_server` |
-| Creative Studio | Coordinated event bundle with geometry, VFX, SFX, per-file hashes and review status | python3 -m studios.creative_studio --template charged-heavy-slam --engine roblox --output-dir output/event |
-| Template Catalog | Browse, inspect and copy curated gameplay-event briefs | python3 -m studios.template_catalog list |
-| Universal VFX MCP | Engine-neutral particle recipe compiler, atlas/manifest export and optional adapters | python3 -m studios.vfx.mcp_server |
-| Universal SFX MCP | Engine-neutral layered synthesis, WAV/stem export and optional OGG | python3 -m studios.sfx.mcp_server |
-| VFX/SFX Review MCP | PNG inspection, audio telemetry/A-B, proxy render and visual comparison | python3 -m studios.review.mcp_server |
+| 3D Studio | Geometry source, GLB, preview, blueprint and verification manifest | `python -m studios.three_d.three_d_studio` |
+| VFX Studio | Engine-neutral particle recipes, transparent flipbooks, per-frame QA and export | `python -m studios.vfx.vfx_studio` / `python -m studios.vfx.mcp_server` |
+| SFX Studio | Layered procedural audio, WAV/stems, signal QA and export | `python -m studios.sfx.sfx_studio` / `python -m studios.sfx.mcp_server` |
+| Effects Pipeline | Persistent human + agent projects, imports, timeline, render jobs, results gallery, review gates and ZIP64 delivery | `python -m studios.effects_pipeline.server` / `python -m studios.effects_pipeline.mcp_server` |
+| Review Studio | PNG/frame inspection, audio telemetry, A/B comparison, proxy/final review and revision loop | `python -m studios.review.mcp_server` |
+| Creative Studio | Coordinates 3D + VFX + SFX into one event bundle and manifest | `python -m studios.creative_studio` |
+| Template Catalog | Browse and validate reusable gameplay-event briefs | `python -m studios.template_catalog` |
 
-The current library provides 18 effect-specific VFX presets, 39 SFX recipes and 34 full-event templates. The shared Effects Pipeline is the default human + agent production surface; the original standalone preset renderers remain available as low-level building blocks. All Python studios use the standard library only. See docs/agent-vfx-sfx-studios.md and docs/effects-quality-standard.md.
+## Which workflow should I use?
 
-These are procedural starting assets. VFX is an offline CPU texture/flipbook renderer, not a live GPU particle simulator. SFX is synthesis, not recorded Foley or music. Engine profiles are integration metadata, not complete native engine projects. The event manifest retains manual-review-required status until visual inspection and audio audition are performed.
+- One VFX or SFX asset: standalone studio CLI/MCP.
+- A coordinated event with multiple assets: Creative Studio.
+- A persistent project shared by an artist and agents: Effects Pipeline.
+- Automated visual/audio quality iteration: Review Studio, with final human approval.
 
-Use skills/sculta-effects-director/SKILL.md for cross-studio art direction; the dedicated VFX, SFX, Creative, Review and Template Forge skills define specialist workflows.
+The Effects Pipeline is the project/workspace layer and must call the standalone studios rather than reimplement their renderers. Review Studio inspects immutable revisions and reports findings; it must not silently approve or overwrite source media.
+
+## Canonical commands
+
+Run from the repository root:
+
+```bash
+python -m compileall -q studios scripts
+python -m unittest discover -s studios -p 'test_*.py' -v
+
+# Human browser studio
+python -m studios.effects_pipeline.server --host 127.0.0.1 --port 8765
+
+# Shared Effects MCP
+python -m studios.effects_pipeline.mcp_server
+
+# Standalone VFX and SFX MCP
+python -m studios.vfx.mcp_server
+python -m studios.sfx.mcp_server
+
+# Portable bundle
+python scripts/build_universal_studios_zipapp.py
+```
+
+Install the optional package with `python -m pip install -e .`. Python 3.10+ is required. FFmpeg/FFprobe-dependent capabilities must detect missing binaries and provide actionable errors; basic PNG/WAV workflows should remain usable without them.
+
+## Storage and delivery
+
+- `SCULTA_STUDIOS_OUTPUT` selects the persistent output root.
+- Effects Pipeline defaults: 4 GiB/project, 2 GiB/upload. Configure via `SCULTA_EFFECTS_MAX_PROJECT_BYTES` and `SCULTA_EFFECTS_MAX_UPLOAD_BYTES`.
+- `SCULTA_EFFECTS_ALLOWED_IMPORT_ROOTS` permits additional local import directories.
+- `SCULTA_VFX_MAX_PIXELS` controls the atlas pixel budget.
+- Non-loopback server deployments require `SCULTA_EFFECTS_API_TOKEN`.
+
+Stream large media to disk. Return receipts (relative path, MIME, byte size, SHA-256, dimensions/frame rate or sample rate/duration) instead of embedding binary data in model messages. ZIP64 packages preserve source masters, rendered assets, stems, mixdowns, manifests and review records.
+
+## Architecture and agent docs
+
+- [Repository map and architecture boundaries](../docs/repository-map-and-architecture.md)
+- [Effects Pipeline architecture](../docs/effects-pipeline-architecture.md)
+- [VFX/SFX quality standard](../docs/effects-quality-standard.md)
+- [Production runbook](../docs/agent-vfx-sfx-studios.md)
+- [Creative Studio runbook](../docs/agent-creative-studio.md)
+- [Effects Pipeline skill](../skills/sculta-effects-pipeline/SKILL.md)
+- [Human Studio skill](../skills/sculta-effects-human-studio/SKILL.md)
+- [Review skill](../skills/sculta-vfx-sfx-review/SKILL.md)
+- [Template catalog](templates/README.md)
+- [Bloxbot adapter boundary](../integrations/bloxbot/README.md)
+
+## Capability boundary
+
+These tools generate procedural, engine-neutral assets and starter adapters. They are not a full DCC particle simulator, DAW, Foley library or native game-engine editor. Validate adapters and outputs inside the target engine before claiming production readiness. Agents may recommend changes but cannot self-approve final output.
