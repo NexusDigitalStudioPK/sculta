@@ -48,7 +48,7 @@ MAX_UPLOAD_BYTES = int(os.environ.get("SCULTA_EFFECTS_MAX_UPLOAD_BYTES", str(2 *
 MAX_TIMELINE_SECONDS = int(os.environ.get("SCULTA_EFFECTS_MAX_TIMELINE_SECONDS", "600"))
 MAX_MIX_SECONDS = int(os.environ.get("SCULTA_EFFECTS_MAX_MIX_SECONDS", "600"))
 MIN_FINAL_MEDIA_BYTES = int(os.environ.get("SCULTA_EFFECTS_MIN_MEDIA_BYTES", str(50 * 1_000_000)))
-FINAL_MEDIA_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".exr", ".wav", ".wave", ".ogg", ".flac", ".mp3", ".aif", ".aiff", ".m4a"}
+FINAL_MEDIA_EXTENSIONS = {".png", ".apng", ".tga", ".bmp", ".gif", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".exr", ".mp4", ".mov", ".webm", ".avi", ".mkv", ".wav", ".wave", ".ogg", ".flac", ".mp3", ".aif", ".aiff", ".m4a", ".blend", ".fbx", ".obj", ".glb", ".gltf", ".abc", ".usd", ".usda", ".usdc", ".vdb"}
 CHUNK = 1024 * 1024
 
 ALLOWED_EXTENSIONS = {
