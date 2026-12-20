@@ -3,6 +3,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest.mock import patch
 
 from studios.sfx.sfx_studio import PRESETS, generate_sound, synthesize
 
