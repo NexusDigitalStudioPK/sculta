@@ -17,7 +17,7 @@ TOOLS = [
     {"name": "tx", "description": "Create, rollback, commit or reset an explicit recipe checkpoint.",
      "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["checkpoint", "rollback", "commit", "reset"]},
          "project_id": {"type": "string"}, "checkpoint_id": {"type": "string"}}, "required": ["action"]}},
-    {"name": "export", "description": "Export an engine-neutral WAV master and JSON recipe; optional OGG needs ffmpeg. Every generated master, OGG and stem must pass the 50 MB minimum.",
+    {"name": "export", "description": "Export an engine-neutral WAV master and JSON recipe; optional OGG needs ffmpeg. Every generated master, OGG and stem must pass the 50 MB minimum. Current SFX preset and universal recipe exporters are short-form (20s/10s) and cannot reach the 50 MB WAV floor; SFX final export is therefore rejected before writing undersized audio. Do not lower the threshold or pad with silence/repeats. A long-form sustained-audio renderer is required.",
      "inputSchema": {"type": "object", "properties": {"project_id": {"type": "string"}, "output_dir": {"type": "string"},
          "formats": {"type": "array", "items": {"type": "string", "enum": ["wav", "ogg", "json"]}}},
          "required": ["project_id", "output_dir"]}},
