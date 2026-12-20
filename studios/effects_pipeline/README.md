@@ -12,7 +12,7 @@ Open http://127.0.0.1:8765.
 
     python -m studios.effects_pipeline.mcp_server
 
-Or install the package and use `sculta-effects-mcp` / `sculta-effects-studio` commands. One MCP includes project, layer, render, poll, get-both-results, review and ZIP64-export tools.
+Or install the package and use `sculta-effects-mcp` / `sculta-effects-studio` commands. One MCP includes project, layer, render, poll, get-both-results, automated inspection, human-review recording and ZIP64-export tools.
 
 ## Portable zipapp
 
@@ -42,3 +42,14 @@ For the isolated agent browser (optional Playwright dependency):
     python -m studios.browser_agent.mcp_server
 
 The portable zipapp also exposes `python dist/sculta-studios.pyz browser`; install the `browser` extra alongside it. See [Agent Chrome](../browser_agent/README.md).
+
+## Closed-loop media review
+
+1. Render the project and poll `get_job` until it is `completed`.
+2. Call `get_result` to obtain the exact asset receipts and URLs.
+3. Call `inspect_result` to run the Review Studio's deterministic PNG and WAV inspections. It verifies each asset against its render SHA-256 receipt and saves a JSON report under the project's `reviews/` folder.
+4. Inspect the returned visual preview URLs and audition the returned audio assets. Automated telemetry is not artistic judgement.
+5. Patch the relevant recipe/layer with `update_layer`, render again, and inspect the new result. Each report is immutable and tied to the render's asset hashes.
+6. Only a human reviewer may call `record_review` to mark both visual and audio review approved. The automated inspection tool always preserves `humanApproval: false`.
+
+If a custom `SCULTA_STUDIOS_OUTPUT` directory is outside the current Sculta workspace, Review Studio's path boundary prevents inspection; the tool records a warning rather than weakening path isolation. Keep the output directory under the workspace root for the integrated review loop.
