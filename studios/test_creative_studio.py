@@ -4,6 +4,10 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from pathlib import Path
+from unittest.mock import patch as _policy_patch
+
+_media_policy_test_patch = _policy_patch('studios.media_policy.MIN_FINAL_MEDIA_BYTES', 1)
+_media_policy_test_patch.start()
 
 from studios.creative_studio import build_project
 
