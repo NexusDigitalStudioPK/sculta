@@ -22,6 +22,12 @@ Or install the package and use `sculta-effects-mcp` / `sculta-effects-studio` co
 
 Also available: `vfx` and `sfx` MCP servers from the same bundle.
 
+## Final media size requirement
+
+Every generated deliverable media file must be at least **50,000,000 bytes (50 MB)**: VFX flipbook/atlas images, generated audio masters, separate generated WAV stems and the event mixdown. Preview-only images, HTML previews, JSON manifests/reports, scripts and imported artist source files are excluded. The renderer checks actual file sizes before a render can be marked complete; an undersized output fails the job and reports the missing byte count. Sculta never appends dummy bytes or pads files. Increase genuine visual detail/resolution or genuine audio duration/quality, then render again.
+
+Configure the floor with `SCULTA_EFFECTS_MIN_MEDIA_BYTES` (default `50000000`). The VFX atlas pixel ceiling is independently controlled by `SCULTA_VFX_MAX_PIXELS`; large audio renders also consume substantial memory, disk and render time. A 50 MB floor is a delivery constraint, not a quality score—large files can still look or sound bad and must pass the normal human review gates.
+
 ## Large-file configuration
 
 - `SCULTA_STUDIOS_OUTPUT`: shared disk root.
