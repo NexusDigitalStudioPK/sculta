@@ -160,6 +160,29 @@ class EffectsPipeline:
         if used + extra_bytes > MAX_PROJECT_BYTES:
             raise ValueError(f"project storage budget exceeded: {used:,} + {extra_bytes:,} > {MAX_PROJECT_BYTES:,} bytes; raise SCULTA_EFFECTS_MAX_PROJECT_BYTES to increase it")
 
+    @staticmethod
+    def _is_final_generated_media(path: Path) -> bool:
+        """Identify deliverable media, excluding previews, manifests and imported masters."""
+        name = path.name.lower()
+        if name in {"preview.png", "preview_4view.png"} or name.endswith("_preview.png"):
+            return False
+        return path.suffix.lower() in FINAL_MEDIA_EXTENSIONS
+
+    @staticmethod
+    def _validate_final_media_size(path: Path, role: str = "generated media") -> dict[str, int | str]:
+        size = path.stat().st_size
+        if size < MIN_FINAL_MEDIA_BYTES:
+            missing = MIN_FINAL_MEDIA_BYTES - size
+            raise ValueError(
+                f"{role} is below the required minimum: {size:,} bytes; "
+                f"minimum is {MIN_FINAL_MEDIA_BYTES:,} bytes "
+                f"({MIN_FINAL_MEDIA_BYTES / 1024**2:.2f} MiB); "
+                f"needs {missing:,} more bytes of genuine media content. "
+                "Sculta will not pad files with dummy data. Increase real texture detail/resolution "
+                "or audio duration/quality and render again."
+            )
+        return {"bytes": size, "minimumBytes": MIN_FINAL_MEDIA_BYTES, "status": "pass"}
+
     def create_project(
         self,
         name: str,
