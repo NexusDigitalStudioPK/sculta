@@ -618,8 +618,9 @@ class EffectsPipeline:
         out.parent.mkdir(parents=True, exist_ok=True)
         with wave.open(str(out), "wb") as wav:
             wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(sample_rate); wav.writeframes(pcm.tobytes())
+        size_check = self._validate_final_media_size(out, "event mixdown")
         return {**_receipt(out, project_dir), "channels": 1, "sampleRate": sample_rate,
-                "durationSeconds": duration, "layersMixed": included}
+                "durationSeconds": duration, "layersMixed": included, "mediaSizeCheck": size_check}
 
     def _run_render(self, job_id: str, project_id: str) -> None:
         job_path = self.jobs_root / f"{job_id}.json"
@@ -1008,7 +1009,9 @@ class EffectsPipeline:
                 "sfx": [{"id": k, "description": str(v)} for k, v in sorted(SFX_PRESETS.items())],
                 "templates": [{"id": k, "brief": load_template(k).get("template", {})} for k in template_ids()],
                 "limits": {"maxLayers": MAX_LAYERS, "maxProjectBytes": MAX_PROJECT_BYTES,
-                           "maxUploadBytes": MAX_UPLOAD_BYTES, "maxTimelineSeconds": MAX_TIMELINE_SECONDS}}
+                           "maxUploadBytes": MAX_UPLOAD_BYTES, "maxTimelineSeconds": MAX_TIMELINE_SECONDS,
+                           "minFinalMediaBytes": MIN_FINAL_MEDIA_BYTES,
+                           "minFinalMediaMiB": round(MIN_FINAL_MEDIA_BYTES / 1024**2, 2)}}
 
     def file_path(self, relative_path: str) -> Path:
         candidate = (self.output_root / relative_path).resolve(strict=True)
