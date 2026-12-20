@@ -15,6 +15,7 @@ FILES = (
     "studios/mcp_stdio.py",
     "studios/media_policy.py",
     "studios/template_catalog.py",
+    "studios/templates/__init__.py",
     "studios/creative_studio.py",
     "studios/three_d/__init__.py",
     "studios/three_d/three_d_studio.py",
