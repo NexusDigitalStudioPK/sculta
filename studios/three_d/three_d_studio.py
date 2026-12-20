@@ -94,8 +94,10 @@ def generate_model(
                 for filename in ("asset.glb", "preview.png", "blueprint.svg"):
                     path = root / filename
                     if path.is_file() and path.stat().st_size:
-                        if filename != "preview.png":
-                            validate_final_media(path, f"Sculta 3D {filename} deliverable")
+                        # Only the GLB is a generated final 3D asset. The PNG is a preview
+                        # and the SVG is a technical blueprint; both are documentation outputs.
+                        if filename == "asset.glb":
+                            validate_final_media(path, "Sculta 3D GLB deliverable")
                         result["outputs"].append(_receipt(path, root))
                 if not any(item["path"] == "asset.glb" for item in result["outputs"]):
                     result["status"] = "incomplete"
