@@ -107,6 +107,16 @@ class EffectsPipelineTests(unittest.TestCase):
         self.assertFalse(saved["review"]["humanApproval"])
         self.assertEqual(saved["review"]["visual"], "review_required")
         self.assertTrue((self.pipeline._project_dir(project["id"]) / report["reportPath"]).is_file())
+        second_report = self.pipeline.inspect_result(project["id"])
+        with (patch.object(Path, "cwd", return_value=Path(self.temp.name)),
+              patch.object(review_studio, "compare_images", return_value={
+                  "comparison_sheet": {"mimeType": "image/png", "data": "Y29tcGFyZQ=="},
+                  "path": ".sculta-review/inspection/compare.png",
+              })):
+            comparison = self.pipeline.compare_inspections(
+                project["id"], report["reportPath"], second_report["reportPath"])
+        self.assertEqual(comparison["summary"]["comparedLayers"], 1)
+        self.assertEqual(comparison["_mcpContent"][0]["type"], "image")
         self.pipeline.record_review(project["id"], visual="approved", audio="approved", approved=True)
         reviewed_result = self.pipeline.get_result(project["id"])
         self.assertEqual(reviewed_result["review"]["automatedReport"], report["reportPath"])
