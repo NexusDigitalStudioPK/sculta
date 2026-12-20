@@ -6,6 +6,7 @@ on:
       - "skills/**"
       - "skill-evals/**"
       - "scripts/validate_skills.py"
+      - "scripts/validate_skill_behavior.py"
       - ".github/workflows/skills-quality.yml"
   push:
     branches: [main]
@@ -24,4 +25,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate skill metadata, references and routing fixtures
-        run: python scripts/validate_skills.py --json
+        run: |
+          python scripts/validate_skills.py --json
+          python scripts/validate_skill_behavior.py
