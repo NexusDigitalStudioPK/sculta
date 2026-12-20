@@ -5,7 +5,7 @@ import sys
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sculta portable VFX, SFX and Effects pipeline.")
-    parser.add_argument("studio", choices=("vfx", "sfx", "effects", "studio"),
+    parser.add_argument("studio", choices=("vfx", "sfx", "effects", "studio", "browser"),
                         help="VFX MCP, SFX MCP, combined Effects MCP or human browser studio")
     args, remaining = parser.parse_known_args()
     if args.studio == "vfx":
