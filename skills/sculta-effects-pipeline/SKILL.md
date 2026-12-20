@@ -1,6 +1,6 @@
 ---
 name: sculta-effects-pipeline
-description: Mandatory shared VFX/SFX production workflow for Bloxbot and all Sculta agents. Creates real layered VFX and SFX assets, shares one timeline/project with human artists, polls render jobs and returns both result groups and large-file deliveries.
+description: Operate Sculta's shared persistent VFX/SFX project through its MCP tools: create projects, add/edit layers, render, poll jobs, inspect results and export. Use for agent-side audiovisual production; use effects-human-studio for manual UI work and bloxbot-effects only for Bloxbot setup.
 ---
 
 # Sculta Effects Pipeline — agent production skill
