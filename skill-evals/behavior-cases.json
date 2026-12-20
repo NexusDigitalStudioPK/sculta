@@ -119,6 +119,24 @@
       "forbidden_skill": [
         "\\\\n- `skills/sculta-agent-chrome`"
       ]
+    },
+    {
+      "id": "review-final-video-size-gate",
+      "source": "studios/review/review_studio.py",
+      "test": "studios/review/test_review_studio.py",
+      "skill": "skills/sculta-vfx-sfx-review/SKILL.md",
+      "required_source": [
+        "validate_final_media(final_path, \"review final composite video\")",
+        "final_path.unlink(missing_ok=True)",
+        "result[\"revision\"] = record_revision"
+      ],
+      "required_test": [
+        "test_undersized_final_video_is_removed_before_revision"
+      ],
+      "required_skill": [
+        "final MP4 must pass the 50,000,000-byte gate",
+        "an undersized final is deleted and rejected"
+      ]
     }
   ]
 }
