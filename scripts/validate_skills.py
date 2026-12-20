@@ -82,12 +82,27 @@ def main() -> int:
             ids = [case.get("id") for case in cases]
             if len(ids) != len(set(ids)):
                 errors.append("routing eval case IDs must be unique")
+            known_skills = {x["skill"] for x in checked}
+            coverage = {skill: {"positive": 0, "negative": 0} for skill in known_skills}
             for case in cases:
                 for key in ("id", "prompt", "expected_skill", "should_trigger", "competing_skill"):
                     if key not in case:
                         errors.append(f"routing eval case missing {key}: {case}")
-                if case.get("expected_skill") not in {x["skill"] for x in checked}:
-                    errors.append(f"routing eval references unknown skill: {case.get('expected_skill')}")
+                target = case.get("expected_skill")
+                competitor = case.get("competing_skill")
+                if target not in known_skills:
+                    errors.append(f"routing eval references unknown skill: {target}")
+                elif isinstance(case.get("should_trigger"), bool):
+                    coverage[target]["positive" if case["should_trigger"] else "negative"] += 1
+                else:
+                    errors.append(f"routing eval should_trigger must be boolean: {case.get('id')}")
+                if competitor not in known_skills:
+                    errors.append(f"routing eval references unknown competing skill: {competitor}")
+                if not isinstance(case.get("prompt"), str) or not case["prompt"].strip():
+                    errors.append(f"routing eval prompt must be non-empty: {case.get('id')}")
+            for skill, counts in coverage.items():
+                if counts["positive"] < 2 or counts["negative"] < 2:
+                    errors.append(f"{skill}: needs at least 2 positive and 2 negative routing cases; found {counts}")
             if not cases:
                 errors.append("routing eval suite must contain at least one case")
         except (json.JSONDecodeError, OSError) as exc:
