@@ -14,3 +14,14 @@ Both studios use Python's standard library only. Outputs are real files, not tex
 These generators are deterministic for a given preset, settings, and seed. They are practical procedural starting points that agents can iterate on; they do not replace a full DCC particle simulator, sound-design workstation, or engine runtime.
 
 See the [unified Creative Studio Agent Skill](../skills/sculta-creative-studio/SKILL.md) for the complete 3D + VFX + SFX workflow.
+
+## Universal MCP servers
+
+| Server | Portable recipe | Engine-neutral outputs | Four tools |
+|---|---|---|---|
+| Universal VFX MCP | sculta.vfx/1 | RGBA PNG flipbook, effect.json, four-view PNG; optional Roblox/Godot/Unity/Unreal Niagara/Three.js adapter scaffold | eval, inspect, tx, export |
+| Universal SFX MCP | sculta.sfx/1 | PCM WAV master, sound.json; optional OGG with FFmpeg | eval, inspect, tx, export |
+
+Install with python -m pip install . (Python 3.10+). Or build a one-file Python archive: python scripts/build_universal_studios_zipapp.py, then run python dist/sculta-studios.pyz vfx or python dist/sculta-studios.pyz sfx.
+
+Copy examples/universal-studios/mcp-config.json into your MCP client configuration. See docs/agent-universal-vfx-sfx-mcp.md and the sculta-universal-vfx-mcp / sculta-universal-sfx-mcp skills.

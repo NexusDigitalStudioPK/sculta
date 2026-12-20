@@ -144,6 +144,32 @@ For requests involving detailed game-ready props, creatures, vehicles, architect
 
 ## 7. Generate VFX and SFX Assets
 
+### Universal VFX and SFX MCP servers (recommended for reusable cross-engine assets)
+
+For portable particle and sound assets, use the standalone headless servers. Each exposes exactly four tools: eval, inspect, tx and export. Install from the repository root with Python 3.10+:
+
+    python -m pip install .
+
+Or build one portable Python archive with both servers:
+
+    python scripts/build_universal_studios_zipapp.py
+    python dist/sculta-studios.pyz vfx
+    python dist/sculta-studios.pyz sfx
+
+To connect installed entry points, add this to your MCP client configuration:
+
+    {
+      "mcpServers": {
+        "sculta-vfx": { "command": "sculta-vfx-mcp" },
+        "sculta-sfx": { "command": "sculta-sfx-mcp" }
+      }
+    }
+
+- VFX server: python -m studios.vfx.mcp_server. Recipe schema sculta.vfx/1; exports RGBA flipbook PNG, effect.json, four-frame preview_4view.png, and optional Roblox/Godot/Unity/Unreal Niagara/Three.js adapter scaffolds.
+- SFX server: python -m studios.sfx.mcp_server. Recipe schema sculta.sfx/1; exports a 16-bit PCM WAV master and sound.json, with optional OGG through FFmpeg.
+- Both servers use explicit project_id/checkpoint_id handles and confine files to SCULTA_STUDIOS_OUTPUT (default ./sculta-output). The zipapp requires Python 3.10+; it is a portable archive, not native machine code.
+- See docs/agent-universal-vfx-sfx-mcp.md and skills/sculta-universal-vfx-mcp/SKILL.md / skills/sculta-universal-sfx-mcp/SKILL.md. Existing one-shot preset CLIs remain supported.
+
 For game visual/audio requests, read [`docs/agent-vfx-sfx-studios.md`](docs/agent-vfx-sfx-studios.md) and the matching studio README before authoring.
 
 - **VFX Studio:** `python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 16 --resolution 128 --columns 4 --engine generic --output-dir output/vfx/explosion`. Produces a transparent RGBA PNG flipbook and `effect.json`; `--engine roblox` also writes an `EffectConfig.lua` scaffold.
