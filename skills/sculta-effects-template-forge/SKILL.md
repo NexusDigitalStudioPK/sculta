@@ -25,8 +25,8 @@ Use when an event is not adequately represented by an existing Sculta template, 
 6. Add design notes that explain the silhouette and mix; a template must communicate why the layers are there.
 7. Validate every VFX/SFX preset ID against actual registry keys. Never invent preset names.
 8. Copy to studios/templates/<kebab-case-id>.json; do not overwrite unrelated templates.
-9. Run catalogue tests and build the template through Creative Studio. Review actual atlas and audio outputs.
-10. Update the catalogue README, count, category index and skill examples.
+9. Run catalogue/schema tests and validate every referenced preset against the current registries. Do not run the full Creative Studio build while it requires generated SFX: its current SFX renderers cannot meet the 50 MB final-media floor. For a VFX-only template, test the VFX renderer separately and inspect the actual PNG byte count. SFX recipe evaluation returns metrics only; it is not an audible output.
+10. Update the catalogue README, count, category index and skill examples. Mark runtime generation/audition validation as blocked until a compliant audio renderer exists.
 
 ## Template quality checklist
 
