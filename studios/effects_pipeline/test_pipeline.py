@@ -98,6 +98,11 @@ class EffectsPipelineTests(unittest.TestCase):
         self.assertFalse(saved["review"]["humanApproval"])
         self.assertEqual(saved["review"]["visual"], "review_required")
         self.assertTrue((self.pipeline._project_dir(project["id"]) / report["reportPath"]).is_file())
+        self.pipeline.record_review(project["id"], visual="approved", audio="approved", approved=True)
+        reviewed_result = self.pipeline.get_result(project["id"])
+        self.assertEqual(reviewed_result["review"]["automatedReport"], report["reportPath"])
+        self.assertEqual(reviewed_result["review"]["automatedStatus"], "inspection_complete")
+        self.assertTrue(reviewed_result["review"]["humanApproval"])
 
     def test_human_visual_and_audio_uploads_become_timeline_layers_and_render(self):
         project = self._project()
