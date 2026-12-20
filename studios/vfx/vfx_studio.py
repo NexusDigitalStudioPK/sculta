@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse, json, math, random, struct, zlib
 from pathlib import Path
+from studios.media_policy import validate_final_media
 from typing import Iterable
 
 PALETTES = {
@@ -471,6 +472,7 @@ def generate_flipbook(preset,output_dir,frames=24,resolution=128,columns=4,seed=
    s=y*resolution*4;d=((cy+y)*width+cx)*4;sheet[d:d+resolution*4]=fr[s:s+resolution*4]
   reports.append(frame_quality(sheet,width,resolution,idx,columns,padding))
  path=out/f"{preset}_flipbook.png";path.write_bytes(encode_rgba_png(width,height,sheet))
+ validate_final_media(path, f"{preset} VFX flipbook")
  coverage=[r["coverage"] for r in reports];changed=sum(reports[i]["signature"]!=reports[i-1]["signature"] for i in range(1,len(reports)))
  frame_deltas=[sum(abs(a-b) for a,b in zip(frame_buffers[i],frame_buffers[i-1]))/(len(frame_buffers[i])*255) for i in range(1,len(frame_buffers))]
  loop_seam=(sum(abs(a-b) for a,b in zip(frame_buffers[-1],frame_buffers[0]))/(len(frame_buffers[0])*255)) if loop else None
