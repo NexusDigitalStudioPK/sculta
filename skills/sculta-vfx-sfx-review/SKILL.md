@@ -1,6 +1,6 @@
 ---
 name: sculta-vfx-sfx-review
-description: Inspect VFX PNG atlases, rendered event shots and SFX mixes with Sculta's review MCP, identify specific defects, patch narrowly, compare revisions and preserve evidence.
+description: Inspect generated VFX textures, event shots and SFX telemetry; identify defects, patch narrowly and compare revisions. Use for evidence-based QA of existing outputs; use VFX/SFX studio skills when the user wants new assets designed or generated.
 ---
 
 # Sculta VFX/SFX Review Loop
