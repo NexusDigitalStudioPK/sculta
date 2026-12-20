@@ -472,7 +472,7 @@ def generate_flipbook(preset,output_dir,frames=24,resolution=128,columns=4,seed=
    s=y*resolution*4;d=((cy+y)*width+cx)*4;sheet[d:d+resolution*4]=fr[s:s+resolution*4]
   reports.append(frame_quality(sheet,width,resolution,idx,columns,padding))
  path=out/f"{preset}_flipbook.png";path.write_bytes(encode_rgba_png(width,height,sheet))
- validate_final_media(path, f"{preset} VFX flipbook")
+ media_size_check=validate_final_media(path, f"{preset} VFX flipbook")
  coverage=[r["coverage"] for r in reports];changed=sum(reports[i]["signature"]!=reports[i-1]["signature"] for i in range(1,len(reports)))
  frame_deltas=[sum(abs(a-b) for a,b in zip(frame_buffers[i],frame_buffers[i-1]))/(len(frame_buffers[i])*255) for i in range(1,len(frame_buffers))]
  loop_seam=(sum(abs(a-b) for a,b in zip(frame_buffers[-1],frame_buffers[0]))/(len(frame_buffers[0])*255)) if loop else None
@@ -486,7 +486,7 @@ def generate_flipbook(preset,output_dir,frames=24,resolution=128,columns=4,seed=
  if max_edge>.035:warnings.append("visible alpha reaches the frame boundary; inspect atlas clipping")
  if loop and loop_seam is not None and loop_seam>.105:warnings.append("loop seam differs visibly between final and first frame")
  if frame_deltas and max(frame_deltas)>.34:warnings.append("abrupt frame-to-frame change; inspect temporal flicker")
- manifest={"schemaVersion":2,"name":f"sculta_{preset}","studio":"sculta-vfx","preset":preset,"description":DESC[preset],"engineTarget":engine,"asset":path.name,
+ manifest={"schemaVersion":2,"name":f"sculta_{preset}","studio":"sculta-vfx","preset":preset,"description":DESC[preset],"engineTarget":engine,"asset":path.name,"delivery":{"minimumMediaBytes":media_size_check["minimumBytes"],"mediaSizeCheck":media_size_check},
  "texture":{"format":"PNG","colorSpace":"sRGB","channels":"RGBA","alpha":"straight","premultiplied":False},
  "flipbook":{"frames":frames,"columns":columns,"rows":rows,"frameWidth":tile_size,"frameHeight":tile_size,"contentWidth":resolution,"contentHeight":resolution,"paddingPixels":padding,"fps":fps,"durationSeconds":round(frames/fps,5),"loop":loop,"playback":"Loop" if loop else "OneShot"},
  "rendering":{"blendMode":PRESETS[preset]["blend"],"softParticlesRecommended":preset in {"fire","smoke","dust","poison"},"renderer":"effect-specific layered CPU texture renderer"},
@@ -508,7 +508,7 @@ def generate_flipbook(preset,output_dir,frames=24,resolution=128,columns=4,seed=
    f' Rate = {em["rate"]}, BurstCount = {em["burstCount"]}, LifetimeMin = {lifetime_min}, LifetimeMax = {lifetime_max},\n'+
    f' SpeedMin = {em["speed"][0]}, SpeedMax = {em["speed"][1]}, BlendMode = "{PRESETS[preset]["blend"]}",\n}}\n')
   (out/"EffectConfig.lua").write_text(lua,encoding="utf-8")
- return {"png":str(path),"manifest":str(mp),"quality":str(qa),"preview":str(pv),"width":width,"height":height,"frames":frames,"engine":engine,"qualityStatus":manifest["quality"]["status"]}
+ return {"png":str(path),"manifest":str(mp),"quality":str(qa),"preview":str(pv),"width":width,"height":height,"frames":frames,"engine":engine,"qualityStatus":manifest["quality"]["status"],"mediaSizeCheck":media_size_check}
 
 def main(argv:Iterable[str]|None=None):
  p=argparse.ArgumentParser(description="Sculta VFX Studio: layered transparent game-effect flipbooks")
