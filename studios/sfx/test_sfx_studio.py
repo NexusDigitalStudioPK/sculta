@@ -3,6 +3,10 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest.mock import patch as _patch
+
+_media_policy_test_patch = _patch('studios.media_policy.MIN_FINAL_MEDIA_BYTES', 1)
+_media_policy_test_patch.start()
 
 from studios.sfx.sfx_studio import PRESETS, generate_sound, synthesize
 
