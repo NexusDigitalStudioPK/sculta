@@ -2,6 +2,14 @@
 
 This is the acceptance contract for generated game VFX and SFX. A PNG/WAV existing is not completion. A generated asset remains a draft until its visual read, sound, in-game scale and mix context have been reviewed.
 
+## 0. Mandatory final media delivery size
+
+Every generated final media asset must be at least **50,000,000 bytes (50 MB)**. This applies individually to each final VFX atlas/flipbook, each generated audio master, each generated audio stem and the final event mixdown. It does not apply to preview-only images, preview HTML, manifests, scripts, reports or imported human source files.
+
+The pipeline enforces this before marking a render complete. An undersized file is a failed deliverable, not a pass with a warning. The agent must improve the real source output—texture resolution/detail/frame content or genuine audio duration/quality—and render again. Never append random bytes, duplicate media, inflate metadata or otherwise pad an asset to satisfy the threshold. File size is not a substitute for artistic quality; all visual, audio and target-engine review gates still apply.
+
+The default is `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. The 50 MB requirement can create very large textures and extremely long audio files; agents must account for memory, disk, project quota and render-time limits before choosing settings. If the requested effect cannot reasonably produce a useful 50 MB asset, report the constraint honestly instead of manufacturing filler.
+
 ## 1. Art direction before generation
 
 Every event brief records gameplay meaning, actor/target, material, scale, world units, camera distance, screen footprint, environment brightness, timing (anticipation/contact/peak/decay/cooldown), loop/one-shot mode, target engine and performance budget.
