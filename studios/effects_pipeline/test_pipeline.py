@@ -22,6 +22,8 @@ class EffectsPipelineTests(unittest.TestCase):
         from unittest.mock import patch
         self.media_size_patch = patch('studios.effects_pipeline.core.MIN_FINAL_MEDIA_BYTES', 1)
         self.media_size_patch.start()
+        self.shared_media_size_patch = patch('studios.media_policy.MIN_FINAL_MEDIA_BYTES', 1)
+        self.shared_media_size_patch.start()
         self.pipeline = EffectsPipeline(root=self.temp.name, max_workers=1)
 
     def tearDown(self):
@@ -31,6 +33,7 @@ class EffectsPipelineTests(unittest.TestCase):
             os.environ["SCULTA_STUDIOS_OUTPUT"] = self.old_output
         self.pipeline._executor.shutdown(wait=True, cancel_futures=True)
         self.media_size_patch.stop()
+        self.shared_media_size_patch.stop()
         self.temp.cleanup()
 
     def _project(self):
