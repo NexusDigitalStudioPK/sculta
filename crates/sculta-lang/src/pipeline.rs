@@ -4437,4 +4437,3 @@ pub(crate) fn eval_pipe_inner(scene: &mut Scene, src: &str) -> Result<(), crate:
             .unwrap_or(crate::LangError::Message(msg))
     })
 }
-
