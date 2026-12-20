@@ -121,10 +121,14 @@ class EffectsPipelineTests(unittest.TestCase):
               patch.object(review_studio, "compare_images", return_value={
                   "comparison_sheet": {"mimeType": "image/png", "data": "Y29tcGFyZQ=="},
                   "path": ".sculta-review/inspection/compare.png",
+              }),
+              patch.object(review_studio, "compare_audio", return_value={
+                  "before": {"rms_dbfs": -20.0}, "after": {"rms_dbfs": -18.0},
+                  "delta": {"rms_dbfs": 2.0}, "listening_required": True,
               })):
             comparison = self.pipeline.compare_inspections(
                 project["id"], report["reportPath"], second_report["reportPath"])
-        self.assertEqual(comparison["summary"]["comparedLayers"], 1)
+        self.assertEqual(comparison["summary"]["comparedVisualLayers"], 1)
         self.assertEqual(comparison["_mcpContent"][0]["type"], "image")
         self.pipeline.record_review(project["id"], visual="approved", audio="approved", approved=True)
         reviewed_result = self.pipeline.get_result(project["id"])
