@@ -1,6 +1,6 @@
 ---
 name: sculta-effects-human-studio
-description: Human artist workflow for Sculta Effects Studio: VFX/SFX timeline, source-file imports, preview, audition, review and large project exports.
+description: Guide a human artist through Sculta Effects Studio imports, timeline editing, preview, audio audition, review and export. Use for the browser-based artist UI; use effects-pipeline for agent-driven MCP production.
 ---
 
 # Sculta Effects Studio — human artist workflow

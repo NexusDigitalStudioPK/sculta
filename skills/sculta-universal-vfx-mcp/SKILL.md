@@ -1,13 +1,13 @@
 ---
 name: sculta-universal-vfx-mcp
-description: Author engine-neutral VFX JSON recipes with Sculta's headless VFX MCP, validate particle budgets and curves, render distinct particle shapes and export portable atlases/adapters.
+description: Author engine-neutral particle/VFX recipes through Sculta's headless VFX MCP. Use when the user asks for portable JSON recipes, particle budgets or atlas export; use vfx-studio for broader visual art direction and review.
 ---
 
 # Sculta Universal VFX MCP
 
 Read docs/agent-universal-vfx-sfx-mcp.md and docs/effects-quality-standard.md.
 
-Connect python -m studios.vfx.mcp_server or build the combined zipapp. Use eval, inspect, tx and export as an explicit transaction sequence; do not use the preset CLI as a substitute for an engine-neutral source recipe.
+Connect python -m studios.vfx.mcp_server or build the combined zipapp. Use eval, inspect, tx and export as an explicit transaction sequence; do not use the preset CLI as a substitute for an engine-neutral source recipe. The universal recipe renderer has a 16-megapixel safety budget and the encoded PNG must still pass the 50,000,000-byte final-media gate. Pixel count is not a size guarantee. If validation fails, the rejected PNG is removed; do not try to recover or rename an undersized file.
 
 ## Recipe requirements
 
@@ -24,7 +24,7 @@ Use streak for fast directional projectiles/air, shard for angular debris, ring 
 
 inspect and the manifest provide coverage, frame-delta and edge warnings. Use the review MCP inspect_texture on exported atlases. Inspect thumbnail read, timing, clipping, alpha edges and material. The renderer is deterministic CPU sprite/flipbook output, not a physical fluid simulator or GPU particle system.
 
-Adapter files are starter mappings only. Import and validate actual material, playback, scale and performance in Roblox, Unity, Unreal, Godot or Three.js before claiming integration.
+Adapter files are starter mappings only. Import and validate actual material, playback, scale and performance in Roblox, Unity, Unreal, Godot or Three.js before claiming integration. A recipe evaluation or JSON manifest is not a final atlas receipt.
 
 
 ## Mandatory 50 MB final-media rule

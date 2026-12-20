@@ -34,6 +34,15 @@ class VfxStudioTests(unittest.TestCase):
             self.assertFalse(manifest["flipbook"]["loop"])
             self.assertGreater(len(png), 100)
 
+    def test_undersized_final_atlas_is_removed_after_size_gate_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with patch("studios.vfx.vfx_studio.validate_final_media",
+                       side_effect=ValueError("below 50 MB")):
+                with self.assertRaisesRegex(ValueError, "below 50 MB"):
+                    generate_flipbook("explosion", temp, frames=4, resolution=32, columns=2)
+            self.assertFalse(Path(temp, "explosion_flipbook.png").exists())
+            self.assertFalse(Path(temp, "effect.json").exists())
+
     def test_roblox_engine_writes_config_scaffold(self):
         with tempfile.TemporaryDirectory() as temp:
             result = generate_flipbook("fire", temp, frames=4, resolution=32, columns=2, engine="roblox")

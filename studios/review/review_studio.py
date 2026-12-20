@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64, json, math, re, shutil, struct, subprocess
 from pathlib import Path
 from typing import Any
+from studios.media_policy import validate_final_media
 
 MAX_ITERATIONS = 5
 ROOT = Path.cwd().resolve()
@@ -140,7 +141,17 @@ def render_draft(script:dict[str,Any],output:str="output/review/draft.mp4")->dic
     result=_render(script,output,True); result["revision"]=record_revision(result["path"],"draft",Path(str(script.get("input_video",""))).stem); return result
 
 def render_final(script:dict[str,Any],output:str="output/review/final.mp4")->dict[str,Any]:
-    plan_lint(script); result=_render(script,output,False); result["revision"]=record_revision(result["path"],"final",Path(str(script.get("input_video",""))).stem); return result
+    plan_lint(script)
+    result = _render(script, output, False)
+    final_path = _path(result["path"])
+    try:
+        validate_final_media(final_path, "review final composite video")
+    except ValueError:
+        # A rejected render must not remain beside approved revisions as a final.
+        final_path.unlink(missing_ok=True)
+        raise
+    result["revision"] = record_revision(result["path"], "final", Path(str(script.get("input_video", ""))).stem)
+    return result
 
 def _image(path:Path)->dict[str,str]:
     return {"mimeType":"image/png","data":base64.b64encode(path.read_bytes()).decode("ascii")}

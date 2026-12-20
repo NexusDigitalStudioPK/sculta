@@ -1,6 +1,6 @@
 ---
 name: sculta-high-poly-asset
-description: Plan, generate, refine, inspect, optimize, and export high-poly 3D assets and large multi-part scenes with Sculta plus an available sculpting or Blender backend. Use for detailed props, weapons, vehicles, architecture, creatures, environments, and dense meshes.
+description: Plan and produce dense or multi-part 3D assets with Sculta and a verified specialist backend. Use for detailed props, vehicles, architecture, creatures or large scenes with polygon/LOD budgets; use 3d-studio for ordinary parametric parts and sculpt-studio for implemented sculpt/texture operations.
 ---
 
 # Sculta High-Poly Asset Production

@@ -1,31 +1,41 @@
 ---
 name: sculta-universal-sfx-mcp
-description: Author engine-neutral multi-layer game-audio recipes using Sculta's headless SFX MCP, band-limited oscillators, ADSR, frequency sweeps, per-layer WAV stems and objective signal QA.
+description: Author and evaluate engine-neutral layered SFX recipes through Sculta's headless MCP. Use for recipe JSON, checkpoints and signal telemetry; do not promise playable previews or final WAV/stem exports under the current 50 MB policy.
 ---
 
 # Sculta Universal SFX MCP
 
-Read docs/agent-universal-vfx-sfx-mcp.md and docs/effects-quality-standard.md.
+Read `docs/agent-universal-vfx-sfx-mcp.md` and `docs/effects-quality-standard.md`.
 
-Connect python -m studios.sfx.mcp_server or use the combined zipapp. Use eval, inspect, tx and export. Keep sound.json as the portable source of truth.
+Start `python -m studios.sfx.mcp_server` or use the combined zipapp. The MCP tools are `eval`, `inspect`, `tx` and `export`.
+
+## Current export gate
+
+Every generated final audio master and every generated stem must individually be at least **50,000,000 bytes**.
+
+- The recipe schema limits duration to 10 seconds.
+- Mono 16-bit PCM needs about 566.90 seconds at 44.1 kHz to reach the floor.
+- `eval` validates the recipe and runs synthesis internally, but returns recipe metadata and signal metrics only. It does not write a playable preview file.
+- `inspect` returns recipe or existing WAV/OGG telemetry.
+- `tx` manages explicit recipe checkpoints.
+- `export` is rejected before synthesis for current short-form recipes. Do not lower the floor, append silence, repeat hits or pad files.
 
 ## Recipe design
 
-- Schema: sculta.sfx/1.
+- Schema: `sculta.sfx/1`.
 - 1–8 independent named layers.
 - Select sine/triangle/square/saw oscillator, linear/exponential frequency sweep, gain, ADSR envelope, white/pink noise and low/high-pass filter.
-- filter.cutoffEnd is an optional cutoff sweep; choose values below actual Nyquist.
-- Saw/square oscillators use polyBLEP edge correction and frequency is capped at 0.45 times sample rate.
-- Export the mix and request stems to preserve independent layer WAVs.
-- Use deterministic seed and documented sample rate/master level.
+- `filter.cutoffEnd` is an optional cutoff sweep; choose values below actual Nyquist.
+- Saw/square oscillators use polyBLEP edge correction; frequency is capped at 0.45 times sample rate.
+- Preserve deterministic seed, sample rate, layer roles and source JSON.
 
-## Audio review
+## Evaluation workflow
 
-Check peak/RMS/limiter engagement, DC offset, zero-crossing rate, silence and band-energy telemetry. A clean numeric report only says the waveform met objective checks. Listen to every important stem and the master at matched levels, both solo and against the intended game mix. If listening did not occur, state that review gate remains open.
+1. Author transient, body, texture and tail as separate roles only where each has a clear purpose.
+2. Call `eval` to validate and receive synthesis metrics.
+3. Call `inspect` for duration, peak, clipping and frequency summary.
+4. Use `tx` checkpoints for controlled revisions.
+5. Deliver the JSON recipe and metrics as **design artifacts**, not as audio.
+6. Do not call `export` for a current short-form recipe; no compliant WAV/OGG master or stems can be produced.
 
-The output is mono 16-bit PCM procedural sound, not recorded Foley, voice, music or a complete middleware project. Spatialization, attenuation, concurrency and mixer routing must be set in the actual engine.
-
-
-## Mandatory 50 MB final-media rule
-
-Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.
+The current output model is procedural mono 16-bit PCM; it is not recorded Foley, voice, music or a middleware project. Spatialization, attenuation, concurrency and mixer routing require target-engine work. Human audition requires an actual playable source and cannot be inferred from metrics.

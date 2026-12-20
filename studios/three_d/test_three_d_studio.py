@@ -38,12 +38,38 @@ class ThreeDStudioTests(unittest.TestCase):
                     (Path(cwd) / filename).write_bytes(b"test-asset")
                 return SimpleNamespace(returncode=0, stdout="OK", stderr="")
 
-            with patch("studios.three_d.three_d_studio.subprocess.run", side_effect=fake_run):
+            with patch("studios.three_d.three_d_studio.subprocess.run", side_effect=fake_run), \
+                 patch("studios.three_d.three_d_studio.validate_final_media") as validate_media:
                 result = generate_model("body = box(1, 1, 1)", root / "generated", str(binary))
 
+            self.assertEqual(validate_media.call_count, 1)
+            self.assertEqual(validate_media.call_args.args[0].name, "asset.glb")
             self.assertEqual(result["status"], "generated")
             self.assertEqual(len(result["outputs"]), 3)
             self.assertEqual(len(result["studioManifest"]["sha256"]), 64)
+
+    def test_undersized_glb_is_removed_but_supporting_outputs_remain(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            binary = root / "sculta"
+            binary.write_text("fake executable", encoding="utf-8")
+
+            def fake_run(command, input, text, cwd, capture_output, check, timeout):
+                for filename in ("asset.glb", "preview.png", "blueprint.svg"):
+                    (Path(cwd) / filename).write_bytes(b"too-small")
+                return SimpleNamespace(returncode=0, stdout="OK", stderr="")
+
+            with patch("studios.three_d.three_d_studio.subprocess.run", side_effect=fake_run), \
+                 patch("studios.three_d.three_d_studio.validate_final_media",
+                       side_effect=ValueError("GLB below 50 MB")):
+                result = generate_model("body = box(1, 1, 1)", root / "generated", str(binary))
+
+            output = root / "generated"
+            self.assertEqual(result["status"], "incomplete")
+            self.assertIn("GLB below 50 MB", result["warning"])
+            self.assertFalse((output / "asset.glb").exists())
+            self.assertTrue((output / "preview.png").is_file())
+            self.assertTrue((output / "blueprint.svg").is_file())
 
     def test_cli_success_without_glb_is_incomplete(self):
         with tempfile.TemporaryDirectory() as temp:

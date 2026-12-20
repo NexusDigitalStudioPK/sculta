@@ -1,76 +1,73 @@
 ---
 name: sculta-sfx-studio
-description: Design, synthesize, mix and review material-specific game sound effects with separate editable stems, anti-aliasing, filter/envelope controls and objective QA using Sculta.
+description: Design and evaluate material-specific game-audio concepts and procedural SFX recipes with Sculta. Use for sound briefs, layer architecture, recipe validation and audio QA planning; do not claim final synthesis/export while current renderers cannot meet the 50 MB floor.
 ---
 
-# Sculta SFX Studio — Senior Game Audio Designer
+# Sculta SFX Studio
 
-You own sound identity, transient, body, texture, tail, spectral position, perceived distance and repeat behaviour. Random oscillators with a clean peak meter are not a finished sound.
+Own the sound identity, transient, body, texture, tail, spectral position, perceived distance and repeat behaviour. A recipe or clean peak meter is not an audible finished sound.
 
 ## Read first
 
-- docs/effects-quality-standard.md
-- docs/agent-vfx-sfx-studios.md
-- studios/sfx/README.md
-- studios/templates/README.md
-- The closest SFX/event recipe under studios/templates/
+- `docs/effects-quality-standard.md`
+- `docs/agent-vfx-sfx-studios.md`
+- `studios/sfx/README.md`
+- `studios/templates/README.md`
+- The closest SFX/event recipe under `studios/templates/`
 
 ## Sound brief
 
-Record event, material, mass, speed, distance, listener/camera, gameplay priority, trigger/onset, duration, pitch direction, repeat rate, positional/UI role and surrounding mix. Write one sentence describing the sound identity and its audible change over time.
+Record event, material, mass, speed, distance, listener/camera, gameplay priority, trigger/onset, intended duration, pitch direction, repeat rate, positional/UI role and surrounding mix. Write one sentence describing the sound identity and how it changes over time.
 
-## Mandatory sound architecture
+## Sound architecture
 
-Use only layers that have an audible purpose:
+Use only layers with an audible purpose:
 
 1. **Transient:** contact, click, snap, crack, blade edge or ignition.
-2. **Body:** mass, resonance, low/mid weight.
+2. **Body:** mass, resonance and low/mid weight.
 3. **Texture:** grit, debris, electrical fizz, fluid, wind, cloth or breath.
 4. **Tail:** ring, falling debris, space, resonance or dissipating air.
 
-Keep transient attack and body distinct. Avoid multiple identical low booms. Choose material-specific noise and inharmonic resonances. Leave frequency and headroom for other gameplay sounds, music and dialogue.
+Keep transient attack and body distinct. Avoid multiple identical low booms. Leave frequency and headroom for gameplay sounds, music and dialogue.
 
-## Synthesis capabilities
+## Current capability gate — read before calling tools
 
-### Preset synthesizer
+The repository's final-media policy requires each generated audio master and each generated stem to be at least **50,000,000 bytes**.
 
-    python3 -m studios.sfx.sfx_studio generate --preset impact_metal --duration 0.42 --sample-rate 44100 --seed 19 --pitch 0.92 --volume 0.72 --engine roblox --output-dir output/sfx/metal-impact/seed-19
+- The preset renderer in `studios.sfx.sfx_studio` is capped at 20 seconds. It rejects final generation before writing.
+- The universal recipe exporter is capped at 10 seconds. It rejects export before synthesis.
+- Mono 16-bit PCM needs about **566.90 seconds at 44.1 kHz** or **520.84 seconds at 48 kHz** to reach the floor. Compression does not make the current short-form WAV export path compliant.
+- The universal SFX MCP `eval` validates and synthesizes the recipe internally but returns metadata/metrics only; it does **not** produce a playable preview file. `inspect` reports recipe or existing WAV/OGG metrics. `export` is currently blocked by the size gate.
+- Do not run the short preset CLI command expecting a deliverable. Do not claim that a sound was generated, previewed or auditioned. No playable output means no human listening approval.
 
-The procedural bank includes sine/triangle/saw/square/FM/formant-like and inharmonic voices, deterministic noise, per-layer envelopes, optional swept filtering and modulation, a safety limiter and separate layer WAV stems. Saw/square are polyBLEP band-limited; pitch is limited relative to sample-rate Nyquist.
+## Available recipe workflow
 
-### Universal recipe/MCP
+When the user wants a sound design specification or a reusable procedural recipe rather than a final WAV:
 
-Use sculta-sfx MCP (eval, inspect, tx, export) for recipes with independent layers, frequency sweeps, ADSR, noise and filter. filter.cutoffEnd creates a time sweep. Request stems on export to get per-layer WAVs; keep sound.json as the portable source of truth.
+1. Create a `sculta.sfx/1` recipe with distinct transient/body/texture/tail roles, ADSR envelopes, filter motion, sample rate, duration and deterministic seed.
+2. Call universal SFX MCP `eval` to validate the recipe and obtain synthesis metrics.
+3. Call `inspect` on the recipe/project to inspect duration, peak, clipping and frequency summary.
+4. Use `tx` checkpoints when making iterative recipe changes; change one meaningful parameter at a time.
+5. Do not call `export` for a short-form recipe under the current policy. It will reject it.
+6. Deliver the recipe JSON and measured metadata as **design artifacts**, not as an audio file. State that no playable preview or final WAV/stems were produced.
 
-## Variant workflow
+For an existing user-provided WAV/OGG, use `inspect` with its path for telemetry and ask a human to audition it in an audio player/DAW at matched perceived level. Imported human-created audio is not a Sculta-generated output.
 
-For a hero sound generate at least three deterministic seeds or small pitch/parameter variants. Compare at matched perceived level. Do not choose the loudest version. Change one variable at a time (e.g. attack, body pitch, grit level or tail length). Avoid wide randomization that changes the sound's identity.
+## Audio QA when playable audio exists
 
-## Quality gate — mandatory
+1. Inspect sample rate, duration, peak, RMS/LUFS where available, crest factor, DC offset, clipping, silence, transient timing and spectral balance.
+2. Audition master and important stems at matched perceived level. Check transient clarity, weight without mud, harshness, clicks, unintended silence, tail truncation and repeated-event fatigue.
+3. Compare candidates both solo and in the intended mix; do not choose the loudest version.
+4. Use review MCP `inspect_audio` and `compare_audio` for telemetry only. They do not replace listening.
+5. Patch the layer responsible for an observed defect and rerender only when a compliant renderer is available.
+6. If no human listening occurred, mark audition as **not performed**.
 
-1. Inspect metadata for sample rate, duration, peak, RMS/LUFS (where available), crest factor, DC offset, clipping, silence, transient timing and spectral balance.
-2. Inspect and audition the master and all important stems. Check transients at low volume, weight without mud, high-frequency harshness, clicks, unintended silence, tails cut too early and repeated-event fatigue.
-3. Compare candidate versions at matched level, both solo and in the intended mix.
-4. Use review MCP inspect_audio and compare_audio for telemetry. They are not a replacement for listening.
-5. Patch the specific layer/parameter responsible for the issue and rerender the master/stems.
-6. If no human listening occurred, mark audition as not performed, do not claim subjective quality, and leave review open.
+## Engine handoff
 
-The current generator is procedural synthesis, not recorded Foley, voice acting, music or a commercial recording library.
+Mono is a sensible source format for positional effects. Configure rolloff, attenuation, spatialization, concurrency and mixer routing in the target engine. Engine metadata is guidance, not proof of setup.
 
-## Engine hand-off
+## Delivery status
 
-Mono is a sensible source format for positional effects; configure rolloff, attenuation, spatialization, concurrency and mixer routing in the target engine. UI sounds are generally non-positional. Engine metadata is guidance, not proof of setup.
+Separate these states: `recipe_authored`, `recipe_evaluated`, `playable_audio_available`, `human_auditioned`, `final_export_passed`, and `engine_verified`. Never collapse them into a generic “done”.
 
-## Delivery
-
-Deliver mix WAV, individual stem WAVs, exact recipe/metadata, seed/pitch/volume, signal QA, matched-level variants, listening verdict, target-engine guidance and unresolved mix/integration work.
-
-
-## Mandatory 50 MB final-media rule
-
-Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.
-
-
-### Important SFX compatibility limit under the 50 MB rule
-
-Uncompressed mono 16-bit WAV requires about **566.90 seconds at 44.1 kHz** or **520.84 seconds at 48 kHz** to reach 50,000,000 bytes. The current short-form preset renderer is capped at 20 seconds and the universal recipe exporter at 10 seconds. They therefore cannot currently produce a compliant final SFX master/stem under this rule; export is rejected before writing undersized audio. Do not lower the floor, append silence, loop duplicate hits or pad files. A long-form, genuinely sustained audio renderer is required before final SFX delivery can be supported. Recipe evaluation/preview remains available, but it is not a final deliverable.
+A long-form sustained-audio renderer with real continuous content, bounded memory use, cancellation and per-stem size validation is required before generated final SFX delivery can be supported. Never lower the 50 MB floor or pad/loop short hits to satisfy it.

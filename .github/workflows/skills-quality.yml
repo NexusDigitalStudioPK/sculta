@@ -1,0 +1,31 @@
+name: Sculta Skills Quality
+
+on:
+  pull_request:
+    paths:
+      - "skills/**"
+      - "skill-evals/**"
+      - "scripts/validate_skills.py"
+      - "scripts/validate_skill_behavior.py"
+      - ".github/workflows/skills-quality.yml"
+  push:
+    branches: [main]
+    paths:
+      - "skills/**"
+      - "skill-evals/**"
+      - "scripts/validate_skills.py"
+      - "scripts/validate_skill_behavior.py"
+      - ".github/workflows/skills-quality.yml"
+
+jobs:
+  structural-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate skill metadata, references and routing fixtures
+        run: |
+          python scripts/validate_skills.py --json
+          python scripts/validate_skill_behavior.py

@@ -296,7 +296,12 @@ def export_recipe(source: dict[str, Any], output_dir: str,
     if "png" in formats:
         path = out / "flipbook.png"
         path.write_bytes(encode_rgba_png(cols * size, rows * size, sheet))
-        media_size_check = validate_final_media(path, "universal VFX flipbook")
+        try:
+            media_size_check = validate_final_media(path, "universal VFX flipbook")
+        except ValueError:
+            # Do not leave a rejected undersized atlas looking like a deliverable.
+            path.unlink(missing_ok=True)
+            raise
         paths["flipbook"] = str(path.relative_to(output_root()))
     if "preview" in formats:
         picks = [0, (len(frames) - 1) // 3, (2 * (len(frames) - 1)) // 3, len(frames) - 1]

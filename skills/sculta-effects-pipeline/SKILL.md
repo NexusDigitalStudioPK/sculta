@@ -1,66 +1,61 @@
 ---
 name: sculta-effects-pipeline
-description: Mandatory shared VFX/SFX production workflow for Bloxbot and all Sculta agents. Creates real layered VFX and SFX assets, shares one timeline/project with human artists, polls render jobs and returns both result groups and large-file deliveries.
+description: Operate Sculta's shared persistent VFX project and import/review user-provided audio through MCP. Use for VFX layers, render jobs, inspection, comparison and export after capability preflight; generated SFX final export is currently blocked.
 ---
 
-# Sculta Effects Pipeline — agent production skill
+# Sculta Effects Pipeline
 
-You are an audiovisual effects producer, not a prompt writer. For a real VFX/SFX request, use the unified `sculta-effects` MCP and build a persistent project. The artist browser UI and agents share exactly the same project JSON, source files, timeline, render jobs and result manifest.
+Use the unified `sculta-effects` MCP for persistent agent-side VFX projects. The browser artist UI and agents share the same project files, source assets, timeline, jobs and result manifest.
 
-## Mandatory first read
+## Read first
 
 - `docs/effects-pipeline-architecture.md`
 - `docs/effects-quality-standard.md`
-- `integrations/bloxbot/agent-instructions.md` when operating through Bloxbot
 - `skills/sculta-vfx-studio/SKILL.md`
 - `skills/sculta-sfx-studio/SKILL.md`
-- `skills/sculta-vfx-sfx-review/SKILL.md`\n- `skills/sculta-agent-chrome/SKILL.md` when the task requires browser research or web interaction
+- `skills/sculta-vfx-sfx-review/SKILL.md`
+- Read `integrations/bloxbot/agent-instructions.md` only when operating through Bloxbot.
+- Read `skills/sculta-agent-chrome/SKILL.md` only when a separate browser session is actually needed.
 
-## Required workflow
+## Mandatory capability preflight
 
-1. Call `effects_catalog`. Choose an event template or define a new layer plan. Pick an appropriate output profile (`preview`, `game`, `high`, `cinematic`); never render maximum quality blindly.
-2. Call `create_project` with name, target engine, quality profile and event duration.
-3. Add named VFX and SFX layers with `add_layer`. Use the same timeline and align transient/impact onset. Use custom `sculta.vfx/1` or `sculta.sfx/1` recipes when presets cannot express the requested result.
-4. Use `update_layer` to refine timing/parameters and `remove_layer` to remove weak layers. Keep layer roles distinct: contact/transient, body, texture and tail for sound; silhouette, primary motion, material/volume and secondary accents for visuals.
-5. For human-made source files use `import_asset_path`, or tell the local human UI to upload them. Preserve source masters; do not replace a human file with a generated approximation without permission.
-6. Call `render_project`. Poll `get_job` until terminal state. Never claim the render finished from the submit response alone.
-7. **Always call `get_result` after completion.** Inspect both `result.vfx` and `result.sfx`, layer timings, URLs, sizes, SHA-256, QA warnings and mixdown.
-8. Call `inspect_result`. Examine its native image blocks with vision; do not rely only on filenames or numeric metrics. It stores immutable preview snapshots and a JSON report.
-9. Critique each output against the brief and quality standard. Identify concrete defects and the specific layer/parameter likely responsible.
-10. Patch only the relevant layer/recipe with `update_layer`, render again, poll to completion, and call `inspect_result` again.
-11. Call `compare_inspections` with the two report paths. Inspect the side-by-side and amplified-difference images, and read the matched-level audio telemetry deltas. State what changed, whether it improved, and any regression; human listening is still required. Repeat patch → render → inspect → compare until acceptance criteria pass or a stated iteration/time budget is reached. Never fabricate results or claim a render passed without inspecting the actual generated media.
-12. Keep human visual review and human matched-level audio audition open. Only a human reviewer can record `approved` for both categories; automated inspection and comparison never set `humanApproval=true`.
+Do this before creating a project or writing files:
+
+1. Identify whether the request needs generated VFX, generated SFX, imported human audio, or a mix.
+2. **Generated SFX is currently blocked.** The preset renderer caps at 20 seconds and the universal recipe exporter at 10 seconds. At 44.1 kHz mono 16-bit PCM, 50,000,000 bytes requires about 566.90 seconds. Both renderers reject before writing a final file. The universal SFX `eval` tool returns recipe/signal metrics, not a playable audio preview. Do not add generated SFX layers expecting a successful final render; do not run the full combined pipeline for a generated-SFX request.
+3. If the user supplies a human-created audio source, it can be imported, but imported-source exemption does not exempt the generated event mixdown. The mixdown must still be at least 50,000,000 bytes. If it cannot meet that floor, do not render/export a final package.
+4. VFX generation is conditional, not guaranteed. The effect-specific renderer supports 2–64 frames, 32–2048 pixels per frame, and a default 32,000,000-pixel sheet budget (configurable within its hard limits). Encoded PNG size depends on actual image complexity and compression. A quality profile named `preview` does not bypass the final PNG size gate. Only proceed when the user accepts that the actual encoded file must pass; never promise a pass from dimensions alone.
+5. If a required category is blocked, stop before `create_project`. Explain which category can be prepared as a recipe/plan and which cannot be delivered as final media. Ask whether to proceed with the feasible subset only when that changes the requested deliverable.
+
+## Production workflow — VFX-only or preflight-approved projects
+
+1. Call `effects_catalog`; select a suitable template/preset and inspect its parameters.
+2. Call `create_project` with project name, target engine, quality profile and event duration.
+3. Add VFX layers with `add_layer`. Keep each layer's silhouette, material role and onset distinct. Use `update_layer` to refine and `remove_layer` to remove weak layers.
+4. For human-created files, use `import_asset_path` or the local artist UI. Preserve the source master; never silently replace it.
+5. Call `render_project`; poll `get_job` until a terminal state. A queued/running response is not completion.
+6. Always call `get_result`. Check status, non-empty asset groups, byte counts, SHA-256, warnings and every per-file size receipt.
+7. Call `inspect_result`. Inspect returned native image blocks visually; metrics and filenames alone are insufficient.
+8. Critique against the brief. Patch only the responsible layer, render again, poll, fetch the result and inspect again.
+9. Call `compare_inspections` with the before/after report paths. Inspect visual differences and metric deltas. Record improvements and regressions.
+10. Keep human visual approval, human matched-level audio audition and target-engine testing separate. Automated inspection never sets human approval.
+11. Call `export_project` only after all generated files pass size gates and the human review state is honestly reported.
 
 ## Result acceptance
 
-The unified result schema is `sculta.effects-result/1`. It includes:
-- `vfx[]` and `sfx[]`, both populated from generated or artist-imported layers;
-- per-layer start/duration, source, quality warnings and asset receipts;
-- `bytes`, `sha256`, MIME, workspace path and HTTP URL for every file;
-- `mixdown` when audio layers can be decoded/mixed;
-- explicit `review.visual`, `review.audio` and `humanApproval` states.
+The unified result schema is `sculta.effects-result/1`. Check `vfx[]`, `sfx[]`, layer timings, source type, warnings, file receipts, mixdown and `review.visual` / `review.audio` / `humanApproval`.
 
-Never claim success when the render job failed or a result group is empty. If only one category was requested, tell the user the other category was deliberately omitted rather than inventing a result.
+- A failed render, empty required group or missing final asset is a failed deliverable.
+- If only VFX was requested, state that SFX was deliberately omitted.
+- Never claim a generated SFX master or stem exists when the current renderer rejected it.
+- A human-imported source is not a generated asset; label it as imported in the report.
 
-## Large assets
+## Media and storage rules
 
-Default project quota is 4 GiB and per-upload limit 2 GiB. Both are configurable via `SCULTA_EFFECTS_MAX_PROJECT_BYTES` and `SCULTA_EFFECTS_MAX_UPLOAD_BYTES`. Use the browser upload or a local-path import for artist files. The API streams file bytes to disk, hashes in chunks and creates ZIP64 exports; do not return raw content in tool messages. Every generated final media asset must be at least 50,000,000 bytes (50 MB): each VFX atlas/flipbook, each generated audio master, every generated WAV stem and the event mixdown. Preview-only images/HTML, JSON manifests/reports, scripts and imported human sources are exempt. The render gate rejects undersized generated media and reports the deficit; increase genuine resolution/detail or genuine audio duration/quality. Never pad files, duplicate content or append dummy bytes. The floor is configurable with `SCULTA_EFFECTS_MIN_MEDIA_BYTES` (default `50000000`). A 50 MB floor is a delivery constraint, not a quality guarantee; continue visual/audio inspection and human approval.
+Every generated final media file must individually be at least **50,000,000 bytes**. This includes each final VFX atlas, generated audio master, generated stem and event mixdown. Preview HTML, JSON manifests/reports and imported human-created source files are exempt. Never pad, duplicate, append silence or inflate metadata.
+
+Default project quota is 4 GiB and per-upload limit 2 GiB; the environment variables are `SCULTA_EFFECTS_MAX_PROJECT_BYTES` and `SCULTA_EFFECTS_MAX_UPLOAD_BYTES`. The media floor is `SCULTA_EFFECTS_MIN_MEDIA_BYTES` (default `50000000`). The size floor is a delivery constraint, not a quality guarantee.
 
 ## Target engines
 
-Use the project engine field and generated adapter notes for Roblox, Unity, Unreal, Godot or web. These are hand-off metadata/configs. Actual material/shader, playback, attenuation, streaming, concurrency and in-game camera performance still require target-engine verification.
-
-
-## Browser research
-
-When a request needs a browser session, use the separate `sculta-agent-chrome` MCP and its dedicated persistent profile. It starts minimized and uses Playwright protocol operations, not desktop mouse/keyboard automation. Never attach to the user's everyday Chrome profile. See `skills/sculta-agent-chrome/SKILL.md`.
-
-
-## Mandatory 50 MB final-media rule
-
-Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.
-
-
-### Important SFX compatibility limit under the 50 MB rule
-
-Uncompressed mono 16-bit WAV requires about **566.90 seconds at 44.1 kHz** or **520.84 seconds at 48 kHz** to reach 50,000,000 bytes. The current short-form preset renderer is capped at 20 seconds and the universal recipe exporter at 10 seconds. They therefore cannot currently produce a compliant final SFX master/stem under this rule; export is rejected before writing undersized audio. Do not lower the floor, append silence, loop duplicate hits or pad files. A long-form, genuinely sustained audio renderer is required before final SFX delivery can be supported. Recipe evaluation/preview remains available, but it is not a final deliverable.
+Generated adapter notes are handoff metadata, not native engine projects. Actual shader/material setup, playback, attenuation, concurrency, memory and camera-distance performance require testing in Roblox Studio, Unity, Unreal, Godot or the deployed web runtime. Never say “engine verified” without that test.

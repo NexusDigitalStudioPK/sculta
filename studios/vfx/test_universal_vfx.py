@@ -42,6 +42,13 @@ class UniversalVfxTests(unittest.TestCase):
         self.assertTrue(preview["hasAlpha"])
         self.assertEqual(json.loads(Path(self.temp.name, result["paths"]["manifest"]).read_text())["schema"], "sculta.vfx/1")
 
+    def test_undersized_final_atlas_is_removed_after_size_gate_failure(self):
+        with patch("studios.vfx.universal_vfx.validate_final_media",
+                   side_effect=ValueError("below 50 MB")):
+            with self.assertRaisesRegex(ValueError, "below 50 MB"):
+                export_recipe(DEFAULT_RECIPE, "vfx/too-small", ["png"])
+        self.assertFalse(Path(self.temp.name, "vfx/too-small/flipbook.png").exists())
+
     def test_curve_times_must_be_monotonic(self):
         bad = json.loads(json.dumps(DEFAULT_RECIPE))
         bad["appearance"]["sizeCurve"][1]["time"] = 0

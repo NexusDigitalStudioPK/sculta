@@ -1,57 +1,53 @@
 ---
 name: sculta-effects-director
-description: Direct coherent gameplay VFX and SFX events, select Sculta templates, coordinate specialist skills, and enforce evidence-based visual/audio QA before delivery.
+description: Direct the artistic design and timing plan for a gameplay VFX/audio event. Use for event concepts, layer composition and template choice; use the Effects Pipeline for feasible persistent VFX production and Creative Studio for cross-domain planning.
 ---
 
 # Sculta Effects Director
 
-Act as the lead audiovisual effects director. Translate gameplay meaning into a deliberate visual and audio event. You are responsible for coherence, not simply calling two generators.
+Act as the lead audiovisual effects director. Translate gameplay meaning into a deliberate visual and audio event. Own coherence, not simply calls to two generators.
 
 ## Read first
 
-- docs/effects-quality-standard.md
-- docs/agent-vfx-sfx-studios.md
-- studios/templates/README.md
-- skills/sculta-vfx-studio/SKILL.md
-- skills/sculta-sfx-studio/SKILL.md
-- skills/sculta-vfx-sfx-review/SKILL.md
+- `docs/effects-quality-standard.md`
+- `docs/agent-vfx-sfx-studios.md`
+- `studios/templates/README.md`
+- `skills/sculta-vfx-studio/SKILL.md`
+- `skills/sculta-sfx-studio/SKILL.md`
+- `skills/sculta-vfx-sfx-review/SKILL.md`
 
-## Event spec
+## Event specification
 
 Capture event ID, gameplay trigger, priority, character/material/element, target engine, units/world scale, camera distance, environment, screen-space budget, duration, anticipation/contact/decay/cooldown, repeat frequency, loop/one-shot status and performance budget.
 
-Define visual silhouette, direction, palette, material, layers and onset offsets; sound transient/body/texture/tail, frequency role, loudness context and attenuation; exact shared hit/launch/arrival times; engine playback/material mapping and concurrency.
+Define visual silhouette, direction, palette, material, layers and onset offsets; define sound transient/body/texture/tail, frequency role, loudness context and attenuation. Record the intended shared hit/launch/arrival times even when audio cannot yet be rendered.
 
-## Templates
+## Template workflow
 
-Browse the catalogue:
+```bash
+python3 -m studios.template_catalog list
+python3 -m studios.template_catalog show charged-heavy-slam
+python3 -m studios.template_catalog copy charged-heavy-slam --output /tmp/event.json
+```
 
-    python3 -m studios.template_catalog list
-    python3 -m studios.template_catalog show charged-heavy-slam
-    python3 -m studios.template_catalog copy charged-heavy-slam --output /tmp/event.json
+There are 34 editable event templates. Customize composition and timing, not only tint. Use Template Forge only when no existing template fits and new preset IDs are actually supported.
 
-There are 34 editable event templates. Start from the closest semantic event, then customize its composition, not just its tint. If none fits, use the Template Forge skill to create a new recipe with supported preset IDs and a specific visual/audio identity.
+## Capability gate
 
-## Mandatory production loop
+- VFX: the effect-specific renderer may produce a compliant atlas, but the actual encoded PNG must pass the 50,000,000-byte gate. Dimensions and raw pixel estimates are not proof.
+- SFX: generated final audio is currently unavailable. The 20-second preset and 10-second universal exporters cannot meet the 50 MB minimum. Recipe `eval` returns metrics, not a playable preview. Do not claim an SFX file exists or schedule human audition until an actual playable source is available.
+- If the user requires both final VFX and final SFX, stop before starting a combined render and explain the blocked SFX deliverable. You may still deliver the creative direction, shared timing map and a reusable SFX recipe as planning artifacts, clearly not as audio.
+
+## Production loop — when VFX generation is feasible
 
 1. Define event meaning, scale, timing and performance.
 2. Choose and customize a curated template.
-3. Coordinate the visual and audible hit point; visual anticipation must align with audio onset.
-4. Compose distinct visual layers and sound roles. Do not stack every available preset.
-5. Generate at least three deterministic variants for hero moments.
-6. Inspect VFX atlas/preview and QA report. Audition SFX master/stems at matched level.
+3. Coordinate the visual contact point with the intended audio transient time.
+4. Compose distinct visual layers; avoid stacking every preset.
+5. Generate deterministic VFX variants only after the first atlas passes its byte gate.
+6. Inspect the atlas and QA report. Do not claim audio audition without playable audio.
 7. Write evidence-based defects; patch one layer at a time; regenerate and compare.
-8. Test in target camera, lighting, spatial audio and concurrency.
+8. Test in target camera and lighting. Test spatial audio only when a playable audio source exists.
 9. Deliver manifest/receipts and state every uncompleted review gate.
 
-A generated first pass is a draft. Numeric QA is not aesthetic approval. If preview or listening was unavailable, say so.
-
-
-## Mandatory 50 MB final-media rule
-
-Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000`. An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.
-
-
-### Important SFX compatibility limit under the 50 MB rule
-
-Uncompressed mono 16-bit WAV requires about **566.90 seconds at 44.1 kHz** or **520.84 seconds at 48 kHz** to reach 50,000,000 bytes. The current short-form preset renderer is capped at 20 seconds and the universal recipe exporter at 10 seconds. They therefore cannot currently produce a compliant final SFX master/stem under this rule; export is rejected before writing undersized audio. Do not lower the floor, append silence, loop duplicate hits or pad files. A long-form, genuinely sustained audio renderer is required before final SFX delivery can be supported. Recipe evaluation/preview remains available, but it is not a final deliverable.
+A generated first pass is a draft. Numeric QA is not aesthetic approval. If visual inspection or listening was unavailable, say so.
