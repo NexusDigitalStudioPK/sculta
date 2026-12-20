@@ -18,12 +18,12 @@ Own the quality of the Sculta skills library as a tested software product. Do no
 7. **Evaluate routing.** Add should-trigger, should-not-trigger and competitive near-miss prompts to `skill-evals/routing-cases.json`. Test casual wording, shorthand, typos and overlapping Sculta skills.
 8. **Evaluate behavior.** Run realistic task prompts with the skill. Inspect execution traces and outputs, not just final self-reports. Compare against baseline/previous skill when feasible. Record false positives, omissions, wasted tool calls, unsupported claims and regressions.
 9. **Patch narrowly.** Change the smallest instruction that addresses an observed defect. Keep known-good constraints. Re-run all relevant checks after each iteration.
-10. **Publish evidence.** Run `python scripts/validate_skills.py`; run the relevant domain tests; summarize what was actually tested and what remains unverified.
+10. **Publish evidence.** Run `python scripts/validate_skills.py` and `python scripts/validate_skill_behavior.py`; run the relevant domain tests; summarize what was actually tested and what remains unverified. Behavior-contract checks verify skill instructions against current source limits but do not replace executing the actual tools.
 
 ## Iteration and stopping criteria
 
 Do not claim a skill is "perfect" or infinitely fine-tuned. A skill is ready for review when:
-- all structural validation passes;
+- all structural validation and source-to-skill behavior-contract checks pass;
 - every required positive case selects the intended skill and every negative/near-miss case avoids it, or documented platform limitations explain the result;
 - all critical task assertions pass on at least three representative scenarios;
 - no known safety, capability-honesty, data-loss or media-policy regression remains;
