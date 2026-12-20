@@ -71,9 +71,10 @@ fn icosphere_placement_and_determinism() {
 
 #[test]
 fn icosphere_rejects_invalid_arguments() {
-    let e = eval_err("ico = icosphere(1, subdiv=6)");
-    assert!(e.contains("81920 faces"), "{e}");
-    assert!(e.contains("exceeds max subdiv 5"), "{e}");
+    // The kernel supports subdivisions 0 through 7 (up to 327,680 faces).
+    let e = eval_err("ico = icosphere(1, subdiv=8)");
+    assert!(e.contains("327680 faces"), "{e}");
+    assert!(e.contains("exceeds max subdiv 7"), "{e}");
 
     let e = eval_err("ico = icosphere(1, subdiv=2.5)");
     assert!(e.contains("whole numbers"), "{e}");
@@ -94,13 +95,13 @@ fn compact_ico_matches_pipe_and_rejects_invalid_levels() {
         scene.get_part("p").expect("p part").verts,
         pipe.get_part("p").expect("p part").verts
     );
-    for level in ["-1", "1.5", "6"] {
+    for level in ["-1", "1.5", "8"] {
         let code = format!("new p icosphere 2 {level}");
         let err = eval_script(&mut scene, Dialect::Compact, &code)
             .expect_err("invalid icosphere arguments");
         assert!(
-            err.contains(if level == "6" {
-                "81920 faces"
+            err.contains(if level == "8" {
+                "327680 faces"
             } else {
                 "whole numbers"
             }),
