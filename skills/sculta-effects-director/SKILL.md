@@ -1,6 +1,6 @@
 ---
 name: sculta-effects-director
-description: Direct coherent gameplay VFX and SFX events, select Sculta templates, coordinate specialist skills, and enforce evidence-based visual/audio QA before delivery.
+description: Direct the artistic design and timing of a synchronized gameplay VFX/SFX event. Use when the user wants an event concept, layer composition, template choice or coordinated iteration; use effects-pipeline for persistent project/render operations and creative-studio when 3D geometry is also required.
 ---
 
 # Sculta Effects Director
