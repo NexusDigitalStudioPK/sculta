@@ -296,7 +296,7 @@ def export_recipe(source: dict[str, Any], output_dir: str,
     if "png" in formats:
         path = out / "flipbook.png"
         path.write_bytes(encode_rgba_png(cols * size, rows * size, sheet))
-        validate_final_media(path, "universal VFX flipbook")
+        media_size_check = validate_final_media(path, "universal VFX flipbook")
         paths["flipbook"] = str(path.relative_to(output_root()))
     if "preview" in formats:
         picks = [0, (len(frames) - 1) // 3, (2 * (len(frames) - 1)) // 3, len(frames) - 1]
@@ -327,7 +327,7 @@ def export_recipe(source: dict[str, Any], output_dir: str,
         path.write_text(_adapter_text(target, recipe), encoding="utf-8")
         paths["adapter"] = str(path.relative_to(output_root()))
     return {"name": recipe["name"], "paths": paths, "stats": stats,
-            "engineAgnosticMaster": "effect.json", "targetAdapter": target}
+            "engineAgnosticMaster": "effect.json", "targetAdapter": target, "mediaSizeCheck": media_size_check if "flipbook" in paths else None}
 
 
 def _adapter_text(target: str, recipe: dict[str, Any]) -> str:
