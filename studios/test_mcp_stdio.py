@@ -41,7 +41,7 @@ class McpStdioTests(unittest.TestCase):
     def test_reserved_image_content_becomes_native_mcp_image_block(self):
         request = {"jsonrpc": "2.0", "id": 7, "method": "tools/call",
                    "params": {"name": "inspect", "arguments": {}}}
-        stdin = io.StringIO(json.dumps(request) + "\\n")
+        stdin = io.StringIO(json.dumps(request) + "\n")
         stdout = io.StringIO()
         def handler(name, args):
             return {"status": "ok", "_mcpContent": [{
