@@ -26,11 +26,12 @@ Any of these blocks release regardless of numeric score:
 
 ## Routing test design
 
-For each skill, add:
-- at least 5 positive prompts using different phrasings;
-- at least 5 negative prompts that are realistic near misses;
-- at least 2 competitive cases where another Sculta skill should win;
-- one abbreviated or typo-containing prompt where robust routing matters.
+For each skill, the baseline suite must contain:
+- at least 2 positive prompts using different phrasings;
+- at least 2 negative prompts that are realistic near misses;
+- competitive cases where another Sculta skill should win.
+
+Before calling a skill mature/release-ready, expand to at least 5 positive and 5 negative prompts, including casual phrasing, shorthand, typos and cross-skill competition.
 
 These are test fixtures until actually executed against a model/runtime. Record expected skill, competing skill, rationale and observed result separately.
 
