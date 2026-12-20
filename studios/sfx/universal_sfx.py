@@ -248,10 +248,11 @@ def export_recipe(source: dict[str, Any], output_dir: str,
     out = safe_path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     paths: dict[str, Any] = {}
+    media_size_checks: dict[str, Any] = {}
     wav_path = out / "sound.wav"
     if "wav" in formats or "ogg" in formats:
         _write_wav(wav_path, pcm, recipe["sampleRate"])
-        validate_final_media(wav_path, "universal SFX WAV master")
+        media_size_checks["wavMaster"] = validate_final_media(wav_path, "universal SFX WAV master")
         paths["wavMaster"] = str(wav_path.relative_to(output_root()))
     if "ogg" in formats:
         ffmpeg = shutil.which("ffmpeg")
@@ -262,7 +263,7 @@ def export_recipe(source: dict[str, Any], output_dir: str,
             "-c:a", "libvorbis", "-q:a", "4", str(ogg_path)], capture_output=True, text=True, timeout=60)
         if proc.returncode != 0:
             raise ValueError("ffmpeg OGG export failed: " + (proc.stderr.strip() or "unknown error"))
-        validate_final_media(ogg_path, "universal SFX OGG master")
+        media_size_checks["oggMaster"] = validate_final_media(ogg_path, "universal SFX OGG master")
         paths["ogg"] = str(ogg_path.relative_to(output_root()))
     if "stems" in formats:
         stem_dir = out / "stems"
@@ -275,7 +276,7 @@ def export_recipe(source: dict[str, Any], output_dir: str,
             stem_name = "".join(c.lower() if c.isalnum() or c in "_-" else "-" for c in layer["name"]).strip("-_") or f"layer-{index+1}"
             stem_path = stem_dir / f"{index+1:02d}-{stem_name}.wav"
             _write_wav(stem_path, stem_pcm, recipe["sampleRate"])
-            validate_final_media(stem_path, f"universal SFX stem {layer['name']}")
+            media_size_checks.setdefault("stems", {})[layer["name"]] = validate_final_media(stem_path, f"universal SFX stem {layer['name']}")
             stems[layer["name"]] = {"path": str(stem_path.relative_to(output_root())), "audio": stem_meta}
         paths["stems"] = stems
     if "json" in formats:
@@ -284,7 +285,7 @@ def export_recipe(source: dict[str, Any], output_dir: str,
             "engineAgnostic": True, "recipe": recipe, "audio": metadata, "stems": paths.get("stems", {})})
         paths["manifest"] = str(manifest_path.relative_to(output_root()))
     return {"name": recipe["name"], "paths": paths, "metadata": metadata,
-            "engineAgnosticMaster": "sound.json"}
+            "engineAgnosticMaster": "sound.json", "mediaSizeChecks": media_size_checks}
 
 
 def _decode_pcm(data: bytes, width: int) -> list[int]:
