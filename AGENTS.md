@@ -159,4 +159,37 @@ For Bloxbot, mount `integrations/bloxbot/ScultaEffectsPanel.tsx` as an Effects/A
 
 ## 8. VFX/SFX Quality Reference and Legacy Standalone Tools
 
-For game visual/audio requests, read docs/effects-quality-standard.md, docs/agent-vfx-sfx-studios.md, studios/README.md, and the VFX/SFX/Effects Director/Review skills before authoring. The 34 curated templates are starting recipes, not final assets. Generate v
+For game visual/audio requests, read docs/effects-quality-standard.md, docs/agent-vfx-sfx-studios.md, studios/README.md, and the VFX/SFX/Effects Director/Review skills before authoring. The 34 curated templates are starting recipes, not final assets. Generate variants, inspect the actual PNG preview, audition SFX master/stems at matched level, patch narrowly and compare revisions. Never equate a numeric QA pass with aesthetic approval.
+
+- VFX Studio: run python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 24 --resolution 128 --columns 4 --engine roblox --output-dir output/vfx/explosion. Produces a transparent straight-alpha RGBA flipbook, effect manifest, per-frame quality report, HTML preview and Roblox config scaffold when selected.
+- SFX Studio: run python3 -m studios.sfx.sfx_studio generate --preset impact_metal --sample-rate 44100 --seed 7 --engine roblox --output-dir output/sfx/impact. Produces a mono PCM WAV master, editable component stems and peak/RMS/DC/crest metadata.
+- Template Catalog: python3 -m studios.template_catalog list; copy a starter with python3 -m studios.template_catalog copy heavy-impact --output event.json.
+- VFX presets: fire, explosion, impact, smoke, energy, magic, portal, lightning, spark, shockwave, dust, muzzle_flash, water_splash, shield, heal, projectile_trail, ice_burst, poison.
+- SFX presets: laser, explosion, impact, whoosh, magic, powerup, pickup, footstep, electric, sword_slash, sword_clash, shield_block, gunshot, ricochet, dash, jump, land, teleport, portal_open, heal, damage, death, ui_click, ui_confirm, ui_error, coin, chest, water_splash, thunder, wind, ice, poison, monster_growl, footstep_grass, footstep_gravel, footstep_metal, impact_wood, impact_metal, impact_stone.
+- Target labels: generic, roblox, unity, unreal, godot, web. The studios produce engine-neutral PNG/WAV assets and profile metadata; they do not create complete native particle systems, prefabs, scenes, Roblox places or WebGPU renderers.
+- Generate multiple deterministic variations for hero effects; inspect VFX preview and quality_report; audition the SFX master and stems. Automated coverage and waveform metrics are not aesthetic or listening approval. Never claim QA unless performed.
+- Keep these studios outside sculta-core and default MCP schema to preserve the lightweight geometry kernel.
+
+## 9. Unified Game Asset Events
+
+When a gameplay feature needs a model, VFX and SFX, use skills/sculta-creative-studio/SKILL.md, skills/sculta-effects-director/SKILL.md, and docs/agent-creative-studio.md.
+
+- Browse templates with python3 -m studios.template_catalog list.
+- Build a template directly with python3 -m studios.creative_studio --template heavy-impact --output-dir output/heavy-impact, or build an edited JSON brief with --brief event.json.
+- Replace the template's placeholder geometry source with the actual event model.
+- The runner saves the geometry source, VFX flipbooks/manifests/reports/previews, SFX master WAVs/stems/metadata, and a shared event_manifest.json.
+- generated means a non-empty GLB was verified; source_only means only the model script exists. Fix failed or timeout.
+- The event manifest stays manual-review-required until VFX is visually inspected and audio is auditioned. Do not mark it approved only because the generator exited successfully.
+- Roblox target also receives a GameEvent.lua scaffold; upload assets and replace placeholder IDs before runtime use.
+
+---
+
+## 10. Sculpt, Displacement & PBR Texture Pipeline
+
+For high-poly organic assets, height-map displacement, UV diagnostics, high-to-low baking, PBR texture sets, and game-ready LODs, read [`docs/agent-sculpt-texture-pipeline.md`](docs/agent-sculpt-texture-pipeline.md), [`contribute/sculta-sculpt.md`](contribute/sculta-sculpt.md), and use [`skills/sculta-sculpt-studio/SKILL.md`](skills/sculta-sculpt-studio/SKILL.md).
+
+- **Capability gate:** `sculta-sculpt` is an opt-in library with budgeted validation, 16-bit height displacement, UV diagnostics, object-space normal previews, a bounded brute-force tangent-space projection prototype, deterministic budgeted ambient occlusion and ORM packing. It is not a CLI or MCP tool. BVH acceleration, curvature generation, retopology, LODs, GLB material integration, GPU acceleration and browser workers remain unimplemented. Never claim a bake ran without an actual receipt.
+- Keep this pipeline outside `sculta-core` and the default MCP schema. Preserve the current lightweight core and all existing studios.
+- Use bounded memory budgets, chunked geometry, tiled textures, progress/cancellation, and immutable high-poly sources. GPU/WebGPU must remain optional with a tested CPU fallback; browser jobs belong in Web Workers.
+- GLB/glTF is the primary PBR delivery target. OBJ/MTL is a compatibility format; STL is geometry-only and cannot preserve textures. Keep CAD/3MF/STEP behavior unchanged.
+- Do not raise current geometry limits until benchmark and regression evidence supports it.

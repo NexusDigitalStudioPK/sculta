@@ -128,4 +128,125 @@ Minimize round-trips and output tokens by treating `Sculta-Pipe` as a parametric
   - `curves`: `bezier([...])`, `nurbs([...])`, `sweep(profile2d, path3d, scale_end=, twist=)`
   - `uv` covers `smooth(angle=35)`, `flat()`, `unwrap()`, `tangents()`, `vcolor(color=(0.2,0.5,0.8))` (GLB `COLOR_0`) and `decimate(ratio=)`.
   - `remesh`: `remesh(voxel_size=)`, `bisect(normal=, offset=)`
-  - `scene` covers parent nodes (`part | group("roof/panels")`), `pivot("base")` and copies sharing one mesh (`inst(_tile, at=[(0,0,0),(2,0,0)], group="roof/panels"
+  - `scene` covers parent nodes (`part | group("roof/panels")`), `pivot("base")` and copies sharing one mesh (`inst(_tile, at=[(0,0,0),(2,0,0)], group="roof/panels")`). Export all copies with `--scene` / `scene: true` across `.glb`, `.blend`, `.obj`, `.3mf`, `.stl`, `.step`, `.png`, `.svg`
+
+---
+
+## 4. Verified Recipes
+
+### Meshing Spur Gears (Single-Call Parametric Assembly)
+```sculta
+units("mm")
+m = 2.0
+z1 = 12
+z2 = 24
+h = 8.0
+cd = m * (z1 + z2) / 2
+
+def ring(n, r, z=0) = [(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), z) for i in range(n)]
+
+_hole = cyl(2.5, h + 4)
+pinion = gear(z1, module=m, h=h, bore=3, z0=0)
+  | mat("steel", color=(0.62, 0.68, 0.76), metallic=0.9, roughness=0.25)
+wheel = gear(z2, module=m, h=h, bore=4, z0=0)
+  | cut(_hole, at=ring(6, 13, h / 2))
+  | rot(0, 0, 180 / z2)
+  | move(cd, 0, 0)
+  | mat("brass", color=(0.82, 0.66, 0.28), metallic=0.88, roughness=0.28)
+```
+Then render/export both gears together in one call — MCP: `export({ paths: ["gears.png", "gears.glb"], scene: true })`, or CLI: `sculta eval --scene --out gears.glb --render gears.png gears.sculta`. `_hole` stays local and does not appear in the exported scene.
+
+### Brushed-Steel 5-Hole Mounting Flange
+```sculta
+flange = box(4, 2, 0.4)
+  | mat("brushed_steel", color=(0.55, 0.68, 0.85), metallic=0.9, roughness=0.25)
+  | cut(cyl(0.5, 1.0))
+  | cut(cyl(0.25, 1.0), at=[(-1.4,-0.5,0), (-1.4,0.5,0), (1.4,-0.5,0), (1.4,0.5,0)])
+section(flange, 0.0)
+```
+
+### Beveled Hollow Enclosure
+```sculta
+enclosure = box(3.0, 2.0, 1.0, z0=0)
+  | bevel(vertical, 0.2, segs=3)
+  | shell(0.15, open_top=true)
+  | mat("anodized_teal", color=(0.18, 0.56, 0.60), metallic=0.7, roughness=0.35)
+```
+
+### Helical Threaded Hex Bolt
+```sculta
+_head = cyl(0.7, 0.4, segs=6, z0=0)
+_shank = thread(0.32, 0.42, 0.16, 6) | align_z0(0.38)
+bolt = _head | add(_shank)
+  | mat("titanium", color=(0.74, 0.78, 0.84), metallic=0.92, roughness=0.22)
+```
+
+### Ceramic Mug (Shell + Arc Handle)
+```sculta
+_body = cyl(0.5, 1.0, segs=32, z0=0) | shell(0.08, open_top=true)
+_handle = arc_tube(center=(0.48, 0, 0.5), rx=0.26, rz=0.28, start=-85, end=85, r=0.065)
+mug = _body | add(_handle)
+  | mat("terracotta", color=(0.72, 0.36, 0.24), metallic=0.0, roughness=0.72)
+```
+
+
+## High-poly and large-asset production
+
+For detailed agent instructions, read [docs/agent-high-poly-assets.md](docs/agent-high-poly-assets.md) before building a dense mesh or a large scene.
+
+- The in-kernel icosphere supports subdivision levels 0–7 (up to 327,680 triangles). This is a deliberate bounded primitive, not an unlimited sculpting engine.
+- Estimate polygon growth before subdivision: each Catmull–Clark level grows face counts roughly fourfold. Never apply repeated subdivision blindly.
+- Build large assets as named parts and export with `scene: true` / `--scene`; avoid merging an entire environment into one Boolean solid.
+- Use Sculta for parametric/hard-surface construction, topology checks, scene assembly, and export. For sculpted creatures, foliage, terrain, cloth, or multi-million-polygon source meshes, use an available dedicated sculpt/mesh tool or Blender bridge, then import and validate the result in Sculta.
+- Never claim that file size is unlimited. Actual limits are available RAM, CPU time, export format, and downstream application capacity.
+
+
+## Unified Human + Agent VFX/SFX Effects Pipeline
+
+For any real game VFX/SFX production request, use the shared Effects Pipeline rather than isolated prompts/presets. It gives humans a browser-based timeline/asset editor and all MCP-capable agents a single `sculta-effects` tool surface over the same persistent projects. Read `docs/effects-pipeline-architecture.md` and `skills/sculta-effects-pipeline/SKILL.md`.
+
+- Human UI: `python -m studios.effects_pipeline.server --host 127.0.0.1 --port 8765`.
+- Agent MCP: `python -m studios.effects_pipeline.mcp_server`.
+- Required result handoff: create project, add VFX and SFX layers, render, poll job, **call `get_result`** and return both `vfx[]` and `sfx[]` files/URLs/hashes/sizes plus the mixdown. ZIP64 export is available for large projects.
+- Human-created visual/audio files are first-class timeline layers in the same project. Stream originals to disk; never encode huge media into tool messages.
+- Human review of the actual VFX and matched-level SFX audition remain mandatory.
+
+Bloxbot adapter: `integrations/bloxbot/ScultaEffectsPanel.tsx`, `integrations/bloxbot/mcp-config.json`, and `skills/sculta-bloxbot-effects/SKILL.md`.
+
+## VFX and SFX Studios (standalone/low-level)
+
+For game effects or audio, use the dedicated agent studios to generate actual files instead of returning only text prompts. Read [`docs/agent-vfx-sfx-studios.md`](docs/agent-vfx-sfx-studios.md).
+
+- **VFX:** `python3 -m studios.vfx.vfx_studio generate --preset explosion --frames 16 --resolution 128 --columns 4 --engine generic --output-dir output/vfx/explosion` creates an RGBA flipbook PNG and effect manifest. Roblox target also emits an `EffectConfig.lua` scaffold.
+- **SFX:** `python3 -m studios.sfx.sfx_studio generate --preset impact --sample-rate 44100 --seed 7 --output-dir output/sfx/impact` creates an actual 16-bit PCM WAV and metadata.
+- Generate separate visual layers and seed variations, inspect image alpha/frame layout, and listen to audio before calling an effect production-ready.
+- Do not describe the manifests as native engine project files, or procedural audio as recorded Foley/music.
+- Dedicated skills: [`sculta-3d-studio`](skills/sculta-3d-studio/SKILL.md), [`sculta-vfx-studio`](skills/sculta-vfx-studio/SKILL.md) and [`sculta-sfx-studio`](skills/sculta-sfx-studio/SKILL.md).
+
+
+## Unified Creative Studio
+
+For any gameplay asset/event that requires geometry, VFX and SFX together, use the [`sculta-creative-studio` skill](skills/sculta-creative-studio/SKILL.md) and the shared orchestrator:
+
+```bash
+python3 -m studios.creative_studio --brief event.json --output-dir output/event-name
+```
+
+The brief supplies `geometry.code`, a list of VFX layers and a list of SFX layers under one event ID. The runner creates a shared `event_manifest.json` with hashes and relative paths. If Sculta CLI is installed, it performs strict geometry generation and emits GLB + PNG preview + SVG blueprint. If not installed, it preserves the source script and marks geometry `source_only`; it never pretends a model was generated.
+
+---
+
+## 5. Troubleshooting & Best Practices
+
+- **Through-cuts:** Always make cutting cylinders/boxes taller than the target solid (e.g., cut a `0.4`-thick plate with a `1.0`-tall cylinder) to avoid grazing coplanar ambiguity.
+- **Overlapping joins:** When joining two solids with `add()` (like a bolt head + thread or mug body + handle), overlap them slightly (`0.02` units) rather than kissing at an exact zero-thickness plane.
+- **Bevel order:** Apply `bevel(vertical, w)` *before* `shell(t)` when hollowing an enclosure so inner and outer walls stay clean and uniform.
+- **Batch multi-hole cuts:** Pass a coordinate list (or comprehension `[... for i in range(n)]`) to `cut(cyl(r, h), at=...)` instead of chaining separate `cut()` calls — it is faster and produces cleaner topology.
+- **Keep scenes clean:** Prefix intermediate meshes with `_` (`_cut`, `_body`) so only final parts enter `scene.parts`, or remove stale parts with `del("name")`.
+- **3D-print readiness:** Decide `render-only` vs. `print` upfront—for printable parts, start with `units("mm")`, use higher segment counts (`segs=64`) on measured bores/cylinders, and model functional mating faces/holes before aesthetic bevels.
+- **Strict verification:** Never deliver a mesh that fails `--strict` (`WT=ok NM=0`). Strict mode also rejects Booleans that required shifting the tool (`SCULTA_BOOLEAN_APPROXIMATE`). If you accepted a shift in permissive mode, undo the operation or restore a clean checkpoint before resuming strict work.
+
+
+## VFX/SFX self-review loop
+
+After generating VFX flipbooks or SFX WAVs, use the [sculta-vfx-sfx-review skill](skills/sculta-vfx-sfx-review/SKILL.md) and connect `python3 -m studios.review.mcp_server`. Follow docs/effects-quality-standard.md and the mandatory lint → inspect texture/telemetry → human audition → evidence-based critique → narrow patch → compare → final export loop. The review server is separate from the 3D MCP server and requires FFmpeg/FFprobe.
