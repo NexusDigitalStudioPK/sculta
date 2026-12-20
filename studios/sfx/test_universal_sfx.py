@@ -32,6 +32,12 @@ class UniversalSfxTests(unittest.TestCase):
             os.environ["SCULTA_STUDIOS_OUTPUT"] = self.old
         self.temp.cleanup()
 
+    def test_short_recipe_export_is_rejected_before_writing_under_50mb_policy(self):
+        with patch("studios.media_policy.MIN_FINAL_MEDIA_BYTES", 50_000_000):
+            with self.assertRaisesRegex(ValueError, "50 MB final SFX masters"):
+                export_recipe(DEFAULT_RECIPE, "sfx/too-short", ["wav", "json"])
+        self.assertFalse(Path(self.temp.name, "sfx/too-short/sound.wav").exists())
+
     def test_recipe_synthesizes_and_exports_pcm_wav(self):
         result = export_recipe(DEFAULT_RECIPE, "sfx/test", ["wav", "json"])
         with wave.open(os.path.join(self.temp.name, "sfx/test/sound.wav"), "rb") as wav:
