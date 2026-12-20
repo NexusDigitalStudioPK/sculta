@@ -1,6 +1,6 @@
 ---
 name: sculta-universal-vfx-mcp
-description: Author engine-neutral VFX JSON recipes with Sculta's headless VFX MCP, validate particle budgets and curves, render distinct particle shapes and export portable atlases/adapters.
+description: Author engine-neutral particle/VFX recipes through Sculta's headless VFX MCP. Use when the user asks for portable JSON recipes, particle budgets or atlas export; use vfx-studio for broader visual art direction and review.
 ---
 
 # Sculta Universal VFX MCP
