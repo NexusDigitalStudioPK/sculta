@@ -38,7 +38,7 @@ Projects live under `SCULTA_STUDIOS_OUTPUT/effects/projects/<project-uuid>/`:
 - `assets/sfx/<layer-id>/`: generated WAV masters, editable stems, metadata and recipe.
 - `assets/sfx/event_mix.wav`: timeline-aligned mono event preview/mixdown when the sources are decodable.
 - `result.json`: unified `sculta.effects-result/1` manifest.
-- `previews/`, `reviews/`, `exports/`: future review receipts and ZIP64 delivery packs.
+- `previews/`, `reviews/`, `exports/`: immutable inspection reports, VFX preview snapshots, comparison receipts and ZIP64 delivery packs.
 
 A human import of a visual or audio file creates a timeline layer that participates in the same render/result handoff. Other 3D/project/reference files remain in the shared asset library until an agent or human uses them.
 
@@ -68,7 +68,7 @@ Core tools:
 - `get_result`
 - `record_review`, `export_project`
 
-Required completion path: create project → author both categories → render → poll job → call `get_result` → inspect both `vfx[]` and `sfx[]` → return URLs, hashes and byte sizes or ZIP64. Agents must not say “complete” from the render submission response; `get_result` is the handoff contract.
+Required completion path: create project → author both categories → render → poll job → call `get_result` → `inspect_result` → inspect native visual previews and audio telemetry → critique → targeted `update_layer` patch → rerender → inspect again → `compare_inspections` → repeat until acceptance criteria pass → return URLs, hashes and byte sizes or ZIP64. Agents must not say “complete” from the render submission response; `get_result` is the handoff contract. Human review and matched-level audio audition remain separate gates.
 
 ## Result schema
 
