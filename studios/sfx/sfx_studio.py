@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse, json, math, random, wave
 from array import array
 from pathlib import Path
-from studios.media_policy import validate_final_media
+from studios.media_policy import minimum_duration_seconds, validate_final_media
 from typing import Iterable
 
 PRESETS = {
@@ -270,6 +270,11 @@ def generate_sound(preset,output_dir,duration=None,sample_rate=44100,seed=7,volu
  if preset not in DEFAULTS:raise ValueError(f"unknown SFX preset {preset!r}; choose from {', '.join(sorted(DEFAULTS))}")
  if engine not in _engine_profiles():raise ValueError("engine must be generic, roblox, unity, unreal, godot or web")
  duration=DEFAULTS[preset] if duration is None else duration
+ required_duration=minimum_duration_seconds(sample_rate)
+ if duration < required_duration:
+  raise ValueError(f"50 MB final SFX master and every stem need at least {required_duration:.2f} seconds at {sample_rate} Hz mono 16-bit PCM; this short-form preset renderer is capped at 20 seconds, so it cannot produce a compliant final asset. No silence or filler padding is allowed.")
+ if duration > 20:
+  raise ValueError("the short-form preset renderer supports at most 20 seconds; it cannot create a 50 MB final SFX asset. Do not pad or repeat the sound.")
  pcm,meta,stems=_synthesize(preset,duration,sample_rate,seed,volume,pitch)
  out=Path(output_dir);out.mkdir(parents=True,exist_ok=True)
  wav_path=out/f"{preset}.wav";_write_wav(wav_path,pcm,sample_rate)
