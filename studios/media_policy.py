@@ -35,18 +35,19 @@ def is_final_media(path: str | Path) -> bool:
     return candidate.suffix.lower() in FINAL_MEDIA_EXTENSIONS and not is_preview_or_metadata(candidate)
 
 
-def validate_final_media(path: str | Path, role: str = "generated media") -> dict[str, int | str]:
+def validate_final_media(path: str | Path, role: str = "generated media", minimum_bytes: int | None = None) -> dict[str, int | str]:
     candidate = Path(path)
     if not candidate.is_file():
         raise ValueError(f"{role} output does not exist: {candidate}")
     size = candidate.stat().st_size
-    if size < MIN_FINAL_MEDIA_BYTES:
-        missing = MIN_FINAL_MEDIA_BYTES - size
+    minimum = MIN_FINAL_MEDIA_BYTES if minimum_bytes is None else int(minimum_bytes)
+    if size < minimum:
+        missing = minimum - size
         raise ValueError(
             f"{role} is below the required minimum: {size:,} bytes; "
-            f"minimum is {MIN_FINAL_MEDIA_BYTES:,} bytes (50 MB); "
+            f"minimum is {minimum:,} bytes (50 MB); "
             f"needs {missing:,} more bytes of genuine media content. "
             "Sculta never pads files with dummy bytes or duplicated filler. "
             "Increase genuine visual detail/resolution or audio duration/quality and render again."
         )
-    return {"bytes": size, "minimumBytes": MIN_FINAL_MEDIA_BYTES, "status": "pass"}
+    return {"bytes": size, "minimumBytes": minimum, "status": "pass"}
