@@ -5,6 +5,8 @@ description: Create, modify, inspect, render, and export watertight 3D polyhedra
 
 # Sculta — Headless 3D Modeling Skill
 
+For task-specific production workflows, use the [Sculta Skills Library and routing index](skills/README.md). It separates 3D, sculpting, VFX, SFX, effects orchestration, review, engine handoff and skill maintenance.
+
 Sculta is a lightweight pure-Rust headless 3D modeling engine (~1.7 MB native / ~0.8 MB WASM) built for AI agents. It evaluates a compact declarative pipe language (`Sculta-Pipe`) into strict, watertight polyhedral solid geometry in ~5–17 ms with zero GPU required.
 
 ## Cross-engine goal planner
