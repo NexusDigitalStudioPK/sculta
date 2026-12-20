@@ -1,6 +1,6 @@
 ---
 name: sculta-universal-sfx-mcp
-description: Author and evaluate engine-neutral layered SFX recipes through Sculta's headless SFX MCP. Use for reusable recipe JSON, checkpoints and signal telemetry; do not promise playable previews or final WAV/stem exports under the current 50 MB policy.
+description: Author and evaluate engine-neutral layered SFX recipes through Sculta's headless MCP. Use for recipe JSON, checkpoints and signal telemetry; do not promise playable previews or final WAV/stem exports under the current 50 MB policy.
 ---
 
 # Sculta Universal SFX MCP
