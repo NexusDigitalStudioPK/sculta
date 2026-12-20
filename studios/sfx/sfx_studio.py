@@ -276,13 +276,13 @@ def generate_sound(preset,output_dir,duration=None,sample_rate=44100,seed=7,volu
  layers_dir=out/f"{preset}_layers";layers_dir.mkdir(exist_ok=True);layer_files=[]
  for name,data in stems.items():
   p=layers_dir/f"{name}.wav";_write_wav(p,data,sample_rate);layer_files.append(str(p))
- validate_final_media(wav_path, f"{preset} SFX master")
- for stem_path in layer_files: validate_final_media(stem_path, f"{preset} SFX stem")
+ media_size_checks={"master":validate_final_media(wav_path, f"{preset} SFX master"),"stems":{Path(stem_path).name:validate_final_media(stem_path, f"{preset} SFX stem") for stem_path in layer_files}}
+ meta["mediaSizeChecks"]=media_size_checks
  meta["layerFiles"]=[str(Path(p).relative_to(out)) for p in layer_files]
  meta["engineTarget"]=engine
  meta["engineProfiles"]=_engine_profiles()
  json_path=out/f"{preset}.json";json_path.write_text(json.dumps(meta,indent=2)+"\n",encoding="utf-8")
- return {"wav":str(wav_path),"metadata":str(json_path),"layers":layer_files,"durationSeconds":meta["durationSeconds"],"sampleRate":sample_rate,"frames":meta["frames"],"qualityStatus":meta["quality"]["status"]}
+ return {"wav":str(wav_path),"metadata":str(json_path),"layers":layer_files,"durationSeconds":meta["durationSeconds"],"sampleRate":sample_rate,"frames":meta["frames"],"qualityStatus":meta["quality"]["status"],"mediaSizeChecks":media_size_checks}
 
 def main(argv:Iterable[str]|None=None):
  p=argparse.ArgumentParser(description="Sculta SFX Studio: layered procedural game-audio synthesis")
