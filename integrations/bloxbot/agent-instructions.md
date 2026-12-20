@@ -23,3 +23,8 @@ The embedded panel opens the very same project. Tell the artist which project to
 ## Large assets
 
 Project default quota is 4 GiB and per-upload default is 2 GiB. `SCULTA_VFX_MAX_PIXELS` defaults to 32 megapixels (max configurable 512 megapixels). These are real storage limits, not artificial padding targets. Keep original PNG/EXR/TGA/video/audio/3D sources in the project. Use the shared manifest and ZIP64 exporter for hundreds-of-megabytes packs. Never paste the binaries into a model/tool response.
+
+
+## Isolated browser for background research
+
+When a task requires web interaction, use the separate `sculta-agent-chrome` MCP, not desktop automation and not the user's normal Chrome session. Start with `browser_start` (minimized by default), inspect before interacting, and use Playwright-backed browser tools. This browser has its own persistent profile and does not move the physical mouse. Ask the user to restore its separate window for manual sign-in, CAPTCHA or consent. Never claim a purchase, message, upload or destructive action completed without explicit user confirmation.
