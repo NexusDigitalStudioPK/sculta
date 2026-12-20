@@ -28,3 +28,8 @@ Project default quota is 4 GiB and per-upload default is 2 GiB. `SCULTA_VFX_MAX_
 ## Isolated browser for background research
 
 When a task requires web interaction, use the separate `sculta-agent-chrome` MCP, not desktop automation and not the user's normal Chrome session. Start with `browser_start` (minimized by default), inspect before interacting, and use Playwright-backed browser tools. This browser has its own persistent profile and does not move the physical mouse. Ask the user to restore its separate window for manual sign-in, CAPTCHA or consent. Never claim a purchase, message, upload or destructive action completed without explicit user confirmation.
+
+
+## Mandatory 50 MB final-media rule
+
+Every generated final media file must individually be at least **50,000,000 bytes (50 MB)**. This applies to final VFX atlases/flipbooks, generated audio masters, every generated audio stem, event mixdowns, and supported final video/3D deliverables. Preview-only images/HTML, manifests, reports, scripts, adapters and imported human-created source files are exempt. The rule is enforced in both standalone VFX/SFX generators and the unified Effects Pipeline through `studios.media_policy`; MCP configs set `SCULTA_EFFECTS_MIN_MEDIA_BYTES=50000000` (override only deliberately). An undersized generated file is a failed deliverable. Never append dummy bytes, duplicate content, inflate metadata or otherwise pad files. Increase genuine resolution/detail, frame content, audio duration/quality or model detail, then render again. ZIP/source packages are software distribution artifacts, not media assets, and are not subject to the 50 MB-per-media-file floor. Human visual review, audio audition and target-engine validation remain mandatory.
