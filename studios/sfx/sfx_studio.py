@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse, json, math, random, wave
 from array import array
 from pathlib import Path
+from studios.media_policy import validate_final_media
 from typing import Iterable
 
 PRESETS = {
@@ -275,6 +276,8 @@ def generate_sound(preset,output_dir,duration=None,sample_rate=44100,seed=7,volu
  layers_dir=out/f"{preset}_layers";layers_dir.mkdir(exist_ok=True);layer_files=[]
  for name,data in stems.items():
   p=layers_dir/f"{name}.wav";_write_wav(p,data,sample_rate);layer_files.append(str(p))
+ validate_final_media(wav_path, f"{preset} SFX master")
+ for stem_path in layer_files: validate_final_media(stem_path, f"{preset} SFX stem")
  meta["layerFiles"]=[str(Path(p).relative_to(out)) for p in layer_files]
  meta["engineTarget"]=engine
  meta["engineProfiles"]=_engine_profiles()
