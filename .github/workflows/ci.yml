@@ -60,6 +60,8 @@ jobs:
           python scripts/build_universal_studios_zipapp.py --output /tmp/sculta-studios.pyz
           python /tmp/sculta-studios.pyz vfx </dev/null
           python /tmp/sculta-studios.pyz sfx </dev/null
+          python /tmp/sculta-studios.pyz effects </dev/null
+          python /tmp/sculta-studios.pyz browser </dev/null
 
   local-path-guard:
     name: Local path guard
