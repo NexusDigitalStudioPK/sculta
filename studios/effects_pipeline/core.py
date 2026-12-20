@@ -6,6 +6,7 @@ not base64-encoded hundreds-of-megabytes assets.
 """
 from __future__ import annotations
 
+import base64
 import copy
 import hashlib
 import json
@@ -715,6 +716,7 @@ class EffectsPipeline:
         from studios.review import review_studio
 
         mcp_images: list[dict[str, str]] = []
+        review_id = uuid.uuid4().hex[:12]
         report: dict[str, Any] = {
             "schema": "sculta.effects-review/1",
             "projectId": project_id,
@@ -753,11 +755,19 @@ class EffectsPipeline:
                         if group == "vfx" and suffix == ".png":
                             metrics = review_studio.inspect_texture(str(source))
                             preview = metrics.pop("preview", None)
-                            if preview and len(preview.get("data", "")) <= 700_000 and len(mcp_images) < 8:
-                                mcp_images.append({"type": "image", "data": preview["data"], "mimeType": preview["mimeType"]})
+                            snapshot_path = None
+                            if preview and preview.get("mimeType") == "image/png":
+                                preview_bytes = base64.b64decode(preview.get("data", ""), validate=True)
+                                if preview_bytes and len(preview_bytes) <= 700_000:
+                                    snapshot_path = f"reviews/{review_id}-visual-{len(report['visual']) + 1}.png"
+                                    (project_dir / snapshot_path).write_bytes(preview_bytes)
+                                    if len(mcp_images) < 8:
+                                        mcp_images.append({"type": "image", "data": preview["data"], "mimeType": preview["mimeType"]})
                             report["visual"].append({
                                 "layerId": layer.get("layerId"), "asset": actual,
                                 "metrics": metrics,
+                                "previewSnapshotPath": snapshot_path,
+                                "previewSnapshotUrl": f"{self.public_url}/files/effects/projects/{project_id}/{snapshot_path}" if snapshot_path else None,
                                 "previewUrl": f"{self.public_url}/files/effects/projects/{project_id}/{asset['path']}",
                             })
                         elif group == "sfx" and suffix in {".wav", ".wave"}:
@@ -821,6 +831,65 @@ class EffectsPipeline:
         if mcp_images:
             report["_mcpContent"] = mcp_images
         return report
+
+    def compare_inspections(self, project_id: str, before_report: str, after_report: str) -> dict[str, Any]:
+        """Compare immutable visual snapshots from two automated inspection reports."""
+        project_dir = self._project_dir(project_id)
+
+        def read_report(value: str) -> dict[str, Any]:
+            rel = Path(value)
+            if rel.is_absolute() or ".." in rel.parts:
+                raise ValueError("report paths must be relative paths inside the project")
+            path = (project_dir / rel).resolve()
+            try:
+                path.relative_to(project_dir.resolve())
+            except ValueError as exc:
+                raise ValueError("report path escaped the project directory") from exc
+            if not path.is_file():
+                raise ValueError(f"inspection report not found: {value}")
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data.get("schema") != "sculta.effects-review/1" or data.get("projectId") != project_id:
+                raise ValueError("inspection report schema/project validation failed")
+            return data
+
+        before = read_report(before_report)
+        after = read_report(after_report)
+        from studios.review import review_studio
+
+        old_by_layer = {item.get("layerId"): item for item in before.get("visual", []) if item.get("previewSnapshotPath")}
+        comparisons = []
+        images = []
+        for index, item in enumerate(after.get("visual", [])):
+            old = old_by_layer.get(item.get("layerId"))
+            if not old:
+                continue
+            old_path = (project_dir / old["previewSnapshotPath"]).resolve()
+            new_path = (project_dir / item["previewSnapshotPath"]).resolve()
+            for candidate in (old_path, new_path):
+                try:
+                    candidate.relative_to(project_dir.resolve())
+                    candidate.relative_to(Path.cwd().resolve())
+                except ValueError as exc:
+                    raise ValueError("visual snapshot escaped the Sculta workspace") from exc
+                if not candidate.is_file():
+                    raise ValueError("visual snapshot is missing; cannot compare revisions")
+            result = review_studio.compare_images(str(old_path), str(new_path))
+            image = result.pop("comparison_sheet", None)
+            comparisons.append({"layerId": item.get("layerId"), "before": old["previewSnapshotPath"],
+                                "after": item["previewSnapshotPath"], **result})
+            if image and len(images) < 4:
+                images.append({"type": "image", "data": image["data"], "mimeType": image["mimeType"]})
+        return {
+            "schema": "sculta.effects-comparison/1",
+            "projectId": project_id,
+            "beforeReport": before_report,
+            "afterReport": after_report,
+            "comparisons": comparisons,
+            "summary": {"comparedLayers": len(comparisons), "status": "comparison_complete" if comparisons else "no_matching_visual_layers"},
+            **({"_mcpContent": images} if images else {}),
+            "humanVisualReviewRequired": True,
+            "artisticApproval": "not_granted",
+        }
 
     def record_review(self, project_id: str, visual: str | None = None,
                       audio: str | None = None, approved: bool | None = None,
