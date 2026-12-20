@@ -47,3 +47,16 @@ The iframe is the same UI the user can open separately. Do not create a second B
 The agent must use `create_project → add_layer(VFX) → add_layer(SFX) → render_project → get_job → get_result`. `get_result` returns the VFX and SFX groups together, plus all asset checksums, sizes, URLs, QA, and the synchronized event mixdown. Use `export_project` for large multi-file deliveries.
 
 The actual Bloxbot source repository was not available in this Sculta checkout. This adapter is ready to mount; copying the TSX component and MCP config into that separate frontend is the remaining Bloxbot-app-specific installation step.
+
+
+## 6. Optional isolated Agent Chrome
+
+For agent-driven web research and browser tasks, install the separate browser extra:
+
+```powershell
+py -m pip install -e ".[browser]"
+# Only needed when branded Google Chrome is not installed:
+py -m playwright install chromium
+```
+
+The MCP config above also registers `sculta-agent-chrome`. Its browser process uses a dedicated persistent profile (default `~/.sculta/chrome-agent-profile`) and starts minimized. It uses Playwright browser-protocol input, not Windows mouse/keyboard automation, so it does not take over the user's normal Chrome window or physical pointer. Restore the separate window when a human needs to sign in or solve a CAPTCHA. See [isolated Chrome documentation](../../studios/browser_agent/README.md).
