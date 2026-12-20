@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import wave
 from pathlib import Path
-from studios.media_policy import validate_final_media
+from studios.media_policy import minimum_duration_seconds, validate_final_media
 from typing import Any
 
 from studios.mcp_stdio import output_root, safe_path, write_json
@@ -239,6 +239,13 @@ def _write_wav(path: Path, pcm: bytes, sample_rate: int) -> None:
 def export_recipe(source: dict[str, Any], output_dir: str,
                   formats: list[str] | None = None) -> dict[str, Any]:
     recipe = validate_recipe(source)
+    required_duration = minimum_duration_seconds(recipe["sampleRate"])
+    if recipe["duration"] < required_duration:
+        raise ValueError(
+            f"50 MB final SFX masters and every stem need at least {required_duration:.2f} seconds "
+            f"at {recipe['sampleRate']} Hz mono 16-bit PCM; this recipe is only "
+            f"{recipe['duration']:.2f} seconds. Export is rejected before synthesis; do not pad with silence or repeats."
+        )
     formats = ["wav", "json", "stems"] if formats is None else list(formats)
     if not formats or any(fmt not in {"wav", "ogg", "json", "stems"} for fmt in formats):
         raise ValueError("formats may contain only wav, ogg, json and stems")
