@@ -28,6 +28,7 @@ from pathlib import Path, PurePath
 from typing import Any, BinaryIO, Iterable
 
 from studios.mcp_stdio import output_root, write_json
+from studios.media_policy import validate_final_media
 from studios.sfx.sfx_studio import DEFAULTS as SFX_DEFAULTS, PRESETS as SFX_PRESETS, generate_sound
 from studios.sfx.universal_sfx import DEFAULT_RECIPE as DEFAULT_SFX_RECIPE, export_recipe as export_sfx_recipe
 from studios.template_catalog import load_template, template_ids
@@ -48,7 +49,7 @@ MAX_UPLOAD_BYTES = int(os.environ.get("SCULTA_EFFECTS_MAX_UPLOAD_BYTES", str(2 *
 MAX_TIMELINE_SECONDS = int(os.environ.get("SCULTA_EFFECTS_MAX_TIMELINE_SECONDS", "600"))
 MAX_MIX_SECONDS = int(os.environ.get("SCULTA_EFFECTS_MAX_MIX_SECONDS", "600"))
 MIN_FINAL_MEDIA_BYTES = int(os.environ.get("SCULTA_EFFECTS_MIN_MEDIA_BYTES", str(50 * 1_000_000)))
-FINAL_MEDIA_EXTENSIONS = {".png", ".apng", ".tga", ".bmp", ".gif", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".exr", ".mp4", ".mov", ".webm", ".avi", ".mkv", ".wav", ".wave", ".ogg", ".flac", ".mp3", ".aif", ".aiff", ".m4a", ".blend", ".fbx", ".obj", ".glb", ".gltf", ".abc", ".usd", ".usda", ".usdc", ".vdb"}
+FINAL_MEDIA_EXTENSIONS = {".png", ".apng", ".tga", ".bmp", ".gif", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".exr", ".mp4", ".mov", ".webm", ".avi", ".mkv", ".wav", ".wave", ".ogg", ".flac", ".mp3", ".aif", ".aiff", ".m4a", ".blend", ".fbx", ".obj", ".glb", ".gltf", ".abc", ".usd", ".usda", ".usdc", ".vdb", ".stl", ".step", ".stp", ".3mf", ".rbxm", ".rbxl", ".svg", ".sculta"}
 CHUNK = 1024 * 1024
 
 ALLOWED_EXTENSIONS = {
@@ -170,18 +171,7 @@ class EffectsPipeline:
 
     @staticmethod
     def _validate_final_media_size(path: Path, role: str = "generated media") -> dict[str, int | str]:
-        size = path.stat().st_size
-        if size < MIN_FINAL_MEDIA_BYTES:
-            missing = MIN_FINAL_MEDIA_BYTES - size
-            raise ValueError(
-                f"{role} is below the required minimum: {size:,} bytes; "
-                f"minimum is {MIN_FINAL_MEDIA_BYTES:,} bytes "
-                f"({MIN_FINAL_MEDIA_BYTES / 1024**2:.2f} MiB); "
-                f"needs {missing:,} more bytes of genuine media content. "
-                "Sculta will not pad files with dummy data. Increase real texture detail/resolution "
-                "or audio duration/quality and render again."
-            )
-        return {"bytes": size, "minimumBytes": MIN_FINAL_MEDIA_BYTES, "status": "pass"}
+        return validate_final_media(path, role, minimum_bytes=MIN_FINAL_MEDIA_BYTES)
 
     def create_project(
         self,
