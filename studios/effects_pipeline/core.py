@@ -714,6 +714,7 @@ class EffectsPipeline:
 
         from studios.review import review_studio
 
+        mcp_images: list[dict[str, str]] = []
         report: dict[str, Any] = {
             "schema": "sculta.effects-review/1",
             "projectId": project_id,
@@ -751,7 +752,9 @@ class EffectsPipeline:
                         source.relative_to(Path.cwd().resolve())
                         if group == "vfx" and suffix == ".png":
                             metrics = review_studio.inspect_texture(str(source))
-                            metrics.pop("preview", None)  # keep MCP responses small; asset URL remains available
+                            preview = metrics.pop("preview", None)
+                            if preview and len(preview.get("data", "")) <= 700_000 and len(mcp_images) < 8:
+                                mcp_images.append({"type": "image", "data": preview["data"], "mimeType": preview["mimeType"]})
                             report["visual"].append({
                                 "layerId": layer.get("layerId"), "asset": actual,
                                 "metrics": metrics,
@@ -813,6 +816,10 @@ class EffectsPipeline:
         _atomic_json(manifest_path, manifest)
         report["reportPath"] = f"reviews/{report_name}"
         report["reportUrl"] = f"{self.public_url}/files/effects/projects/{project_id}/reviews/{report_name}"
+        # Reserved transport field: the MCP layer emits these as native image blocks,
+        # while the persisted JSON report remains small and machine-readable.
+        if mcp_images:
+            report["_mcpContent"] = mcp_images
         return report
 
     def record_review(self, project_id: str, visual: str | None = None,
