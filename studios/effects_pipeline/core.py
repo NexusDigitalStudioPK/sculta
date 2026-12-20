@@ -697,6 +697,124 @@ class EffectsPipeline:
         manifest["delivery"] = "Assets remain in the project workspace. Fetch URLs or export the project ZIP; do not ask the model to repeat large binary payloads."
         return manifest
 
+    def inspect_result(self, project_id: str) -> dict[str, Any]:
+        """Run deterministic media inspection on the latest render without granting artistic approval.
+
+        Inspection is deliberately read-only with respect to generated assets. The report is
+        bound to the exact SHA-256 receipts in result.json so edits/re-renders cannot silently
+        inherit an earlier review.
+        """
+        project_dir = self._project_dir(project_id)
+        manifest_path = project_dir / "result.json"
+        if not manifest_path.is_file():
+            raise ValueError("project has no completed result to inspect; render it first")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("schema") != "sculta.effects-result/1" or manifest.get("projectId") != project_id:
+            raise ValueError("result manifest failed schema/project validation")
+
+        from studios.review import review_studio
+
+        report: dict[str, Any] = {
+            "schema": "sculta.effects-review/1",
+            "projectId": project_id,
+            "renderedAt": manifest.get("renderedAt"),
+            "inspectedAt": _utc(),
+            "automatedOnly": True,
+            "humanApproval": False,
+            "humanVisualReviewRequired": True,
+            "humanAudioAuditionRequired": True,
+            "visual": [],
+            "audio": [],
+            "warnings": [],
+        }
+        for group in ("vfx", "sfx"):
+            for layer in manifest.get(group, []):
+                for asset in layer.get("assets", []):
+                    rel = Path(asset.get("path", ""))
+                    source = (project_dir / rel).resolve()
+                    try:
+                        source.relative_to(project_dir.resolve())
+                    except ValueError as exc:
+                        raise ValueError("result asset path escaped its project directory") from exc
+                    if not source.is_file():
+                        report["warnings"].append(f"Missing rendered asset: {asset.get('path')}")
+                        continue
+                    actual = _receipt(source, project_dir)
+                    if actual["sha256"] != asset.get("sha256"):
+                        report["warnings"].append(f"Asset changed since render receipt: {asset.get('path')}")
+                        continue
+                    suffix = source.suffix.lower()
+                    try:
+                        # Review Studio intentionally confines paths to the Sculta workspace.
+                        # Skip, rather than weakening that boundary, if a custom output root
+                        # lives outside the current workspace.
+                        source.relative_to(Path.cwd().resolve())
+                        if group == "vfx" and suffix == ".png":
+                            metrics = review_studio.inspect_texture(str(source))
+                            metrics.pop("preview", None)  # keep MCP responses small; asset URL remains available
+                            report["visual"].append({
+                                "layerId": layer.get("layerId"), "asset": actual,
+                                "metrics": metrics,
+                                "previewUrl": f"{self.public_url}/files/effects/projects/{project_id}/{asset['path']}",
+                            })
+                        elif group == "sfx" and suffix in {".wav", ".wave"}:
+                            metrics = review_studio.inspect_audio(str(source))
+                            report["audio"].append({"layerId": layer.get("layerId"), "asset": actual, "metrics": metrics})
+                    except ValueError as exc:
+                        report["warnings"].append(f"Skipped {asset.get('path')}: {exc}")
+                    except RuntimeError as exc:
+                        report["warnings"].append(f"Inspection unavailable for {asset.get('path')}: {exc}")
+
+        mixdown = manifest.get("mixdown")
+        if mixdown:
+            source = (project_dir / mixdown.get("path", "")).resolve()
+            try:
+                source.relative_to(project_dir.resolve())
+            except ValueError as exc:
+                raise ValueError("mixdown path escaped its project directory") from exc
+            if source.is_file() and source.suffix.lower() in {".wav", ".wave"}:
+                actual = _receipt(source, project_dir)
+                if actual["sha256"] == mixdown.get("sha256"):
+                    try:
+                        source.relative_to(Path.cwd().resolve())
+                        from_mix = review_studio.inspect_audio(str(source))
+                        report["audio"].append({"layerId": None, "asset": actual, "role": "mixdown", "metrics": from_mix})
+                    except (ValueError, RuntimeError) as exc:
+                        report["warnings"].append(f"Mixdown inspection unavailable: {exc}")
+                else:
+                    report["warnings"].append("Mixdown changed since render receipt; re-render before inspection.")
+
+        report["summary"] = {
+            "visualAssetsInspected": len(report["visual"]),
+            "audioAssetsInspected": len(report["audio"]),
+            "warnings": len(report["warnings"]),
+            "status": "inspection_complete" if report["visual"] or report["audio"] else "inspection_incomplete",
+            "artisticApproval": "not_granted",
+        }
+        reviews_dir = project_dir / "reviews"
+        reviews_dir.mkdir(parents=True, exist_ok=True)
+        report_name = f"automated-review-{uuid.uuid4().hex[:12]}.json"
+        _atomic_json(reviews_dir / report_name, report)
+        # Preserve the explicit human gate in both the project and result manifests.
+        project = self._read_project(project_id)
+        project["review"]["automatedReport"] = f"reviews/{report_name}"
+        project["review"]["automatedStatus"] = report["summary"]["status"]
+        project["review"]["humanApproval"] = False
+        project["review"]["visual"] = "review_required"
+        project["review"]["audio"] = "review_required"
+        self._save_project(project)
+        manifest["review"] = {
+            **manifest.get("review", {}),
+            "automatedReport": f"reviews/{report_name}",
+            "automatedStatus": report["summary"]["status"],
+            "humanApproval": False,
+            "automatedQAIsNotArtisticApproval": True,
+        }
+        _atomic_json(manifest_path, manifest)
+        report["reportPath"] = f"reviews/{report_name}"
+        report["reportUrl"] = f"{self.public_url}/files/effects/projects/{project_id}/reviews/{report_name}"
+        return report
+
     def record_review(self, project_id: str, visual: str | None = None,
                       audio: str | None = None, approved: bool | None = None,
                       notes: list[str] | None = None, reviewer: str = "human") -> dict[str, Any]:
