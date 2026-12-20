@@ -87,7 +87,15 @@ class EffectsPipelineTests(unittest.TestCase):
         self.assertEqual(final["status"], "completed", final.get("error"))
 
         # Keep the test deterministic and independent of ffmpeg/ffprobe availability.
-        with (patch.object(Path, "cwd", return_value=Path(self.temp.name)),\n              patch.object(review_studio, "inspect_texture", return_value={"width": 64, "height": 64, "alpha_channel_present": True}),\n              patch.object(review_studio, "inspect_audio", return_value={"duration_seconds": .2, "clipping_detected": False})):
+        with (patch.object(Path, "cwd", return_value=Path(self.temp.name)),
+              patch.object(review_studio, "ROOT", Path(self.temp.name)),
+              patch.object(review_studio, "inspect_texture", return_value={
+                  "width": 64, "height": 64, "alpha_channel_present": True,
+                  "preview": {"mimeType": "image/png", "data": "aGVsbG8="},
+              }),
+              patch.object(review_studio, "inspect_audio", return_value={
+                  "duration_seconds": .2, "clipping_detected": False,
+              })):
             report = self.pipeline.inspect_result(project["id"])
 
         self.assertEqual(report["summary"]["status"], "inspection_complete")
