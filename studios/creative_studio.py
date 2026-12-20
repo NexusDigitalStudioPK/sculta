@@ -191,7 +191,7 @@ def build_project(
             "audioAuditionRequired": True,
             "status": "manual-review-required",
             "warnings": [
-                f'VFX layer {layer["name"]} requires review: see its qualityReport.' 
+                f'VFX layer {layer["name"]} requires review: see its qualityReport.'
                 for layer in generated_vfx if layer["quality"] != "pass"
             ] + [
                 f'SFX layer {layer["name"]} requires review: see its metadata and audition the WAV/stems.'
