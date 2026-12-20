@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+import io
+import json
+import os
+import tempfile
+import time
+import unittest
+import wave
+import zipfile
+from pathlib import Path
+
+from studios.effects_pipeline.core import EffectsPipeline, SCHEMA
+from studios.vfx.vfx_studio import encode_rgba_png
+
+
+class EffectsPipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.old_output = os.environ.get("SCULTA_STUDIOS_OUTPUT")
+        os.environ["SCULTA_STUDIOS_OUTPUT"] = self.temp.name
+        self.pipeline = EffectsPipeline(root=self.temp.name, max_workers=1)
+
+    def tearDown(self):
+        if self.old_output is None:
+            os.environ.pop("SCULTA_STUDIOS_OUTPUT", None)
+        else:
+            os.environ["SCULTA_STUDIOS_OUTPUT"] = self.old_output
+        self.pipeline._executor.shutdown(wait=True, cancel_futures=True)
+        self.temp.cleanup()
+
+    def _project(self):
+        return self.pipeline.create_project("Combat Event", "roblox", "preview", 2.0, 24)
+
+    def _wait_job(self, job_id):
+        deadline = time.time() + 25
+        while time.time() < deadline:
+            job = self.pipeline.get_job(job_id)
+            if job["status"] in {"completed", "failed"}:
+                return job
+            time.sleep(.05)
+        self.fail("render job did not complete within the test window")
+
+    def test_project_contract_is_persistent_and_uses_shared_timeline(self):
+        project = self._project()
+        self.assertEqual(project["schema"], SCHEMA)
+        self.assertEqual(project["engine"], "roblox")
+        vfx = self.pipeline.add_layer(project["id"], "vfx", "energy", "energy-core", 0.1, .5,
+            {"frames": 4, "resolution": 64, "columns": 2, "fps": 8, "seed": 5, "tint": [100, 180, 255]})
+        sfx = self.pipeline.add_layer(project["id"], "sfx", "impact", "impact-hit", .12, .15,
+            {"sample_rate": 22050, "seed": 7, "volume": .6, "pitch": .9})
+        saved = self.pipeline.get_project(project["id"])
+        self.assertEqual([x["id"] for x in saved["layers"]], [vfx["id"], sfx["id"]])
+        self.assertAlmostEqual(saved["layers"][0]["startSeconds"], .1)
+        self.assertAlmostEqual(saved["layers"][1]["startSeconds"], .12)
+        self.assertIn("maxBytes", saved["storage"])
+
+    def test_render_returns_both_media_groups_hashes_and_mixdown(self):
+        project = self._project()
+        self.pipeline.add_layer(project["id"], "vfx", "energy", "energy", 0, .5,
+            {"frames": 4, "resolution": 64, "columns": 2, "fps": 8, "seed": 15})
+        self.pipeline.add_layer(project["id"], "sfx", "impact", "contact", .1, .2,
+            {"sample_rate": 22050, "seed": 18, "volume": .7, "pitch": 1})
+        job = self.pipeline.render_project(project["id"])
+        final = self._wait_job(job["id"])
+        self.assertEqual(final["status"], "completed", final.get("error"))
+        result = self.pipeline.get_result(project["id"])
+        self.assertEqual(len(result["vfx"]), 1)
+        self.assertEqual(len(result["sfx"]), 1)
+        self.assertTrue(result["mixdown"])
+        self.assertGreater(result["assetBytes"], 0)
+        self.assertTrue(result["review"]["humanApproval"] is False)
+        self.assertTrue(all(len(a["sha256"]) == 64 and a["bytes"] > 0 for group in (result["vfx"], result["sfx"]) for layer in group for a in layer["assets"]))
+        self.assertTrue(result["resultUrl"].endswith("/result.json"))
+
+    def test_human_visual_and_audio_uploads_become_timeline_layers_and_render(self):
+        project = self._project()
+        png = encode_rgba_png(4, 4, bytearray([30, 180, 230, 220] * 16))
+        visual = self.pipeline.import_asset_stream(project["id"], "artist-spark.png", "visual", io.BytesIO(png), len(png))
+        audio_buffer = io.BytesIO()
+        with wave.open(audio_buffer, "wb") as wav:
+            wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(8000)
+            wav.writeframes(b"\x10\x00" * 800)
+        audio_data = audio_buffer.getvalue()
+        audio = self.pipeline.import_asset_stream(project["id"], "recorded-hit.wav", "audio", io.BytesIO(audio_data), len(audio_data))
+        saved = self.pipeline.get_project(project["id"])
+        self.assertEqual(len(saved["assets"]), 2)
+        self.assertEqual(len(saved["layers"]), 2)
+        self.assertEqual(saved["layers"][0]["source"]["assetId"], visual["id"])
+        self.assertEqual(saved["layers"][1]["source"]["assetId"], audio["id"])
+        job = self.pipeline.render_project(project["id"])
+        final = self._wait_job(job["id"])
+        self.assertEqual(final["status"], "completed", final.get("error"))
+        result = self.pipeline.get_result(project["id"])
+        self.assertEqual(len(result["vfx"]), 1)
+        self.assertEqual(len(result["sfx"]), 1)
+        self.assertTrue(result["mixdown"])
+        self.assertTrue(any(a["path"].endswith("artist-spark.png") for a in result["vfx"][0]["assets"]))
+
+    def test_edits_mark_previous_render_stale(self):
+        project = self._project()
+        layer = self.pipeline.add_layer(project["id"], "sfx", "impact", "hit", 0, .2,
+            {"sample_rate": 22050, "seed": 2, "volume": .6, "pitch": 1})
+        result = self.pipeline.update_layer(project["id"], layer["id"], {"startSeconds": .25, "name": "new-hit"})
+        self.assertEqual(result["name"], "new-hit")
+        self.assertEqual(self.pipeline.get_project(project["id"])["render"]["status"], "stale")
+
+    def test_visual_and_audio_human_approval_are_both_required(self):
+        project = self._project()
+        with self.assertRaises(ValueError):
+            self.pipeline.record_review(project["id"], visual="approved", approved=True)
+        self.pipeline.record_review(project["id"], visual="approved", reviewer="artist")
+        review = self.pipeline.record_review(project["id"], audio="approved", approved=True, reviewer="sound-designer")
+        self.assertTrue(review["humanApproval"])
+
+    def test_large_project_zip_export_uses_zip64_compatible_archive(self):
+        project = self._project()
+        data = b"artist-source-data" * 1024
+        self.pipeline.import_asset_stream(project["id"], "source-take.bin".replace(".bin", ".zip"), "source", io.BytesIO(data), len(data))
+        receipt = self.pipeline.export_project(project["id"])
+        path = self.pipeline.file_path("effects/projects/" + project["id"] + "/" + receipt["path"])
+        self.assertGreater(receipt["bytes"], 0)
+        self.assertEqual(receipt["format"], "ZIP64")
+        with zipfile.ZipFile(path) as archive:
+            self.assertIn("project.json", archive.namelist())
+            self.assertIn("assets/imported/source/", "\n".join(archive.namelist()))
+
+    def test_unsafe_or_unsupported_imports_are_rejected(self):
+        project = self._project()
+        with self.assertRaises(ValueError):
+            self.pipeline.import_asset_stream(project["id"], "../../shell.sh", "source", io.BytesIO(b"x"), 1)
+        with self.assertRaises(ValueError):
+            self.pipeline.import_asset_stream(project["id"], "unknown.bin", "source", io.BytesIO(b"x"), 1)
+
+    def test_template_bootstrap_creates_editable_vfx_and_sfx_layers(self):
+        project = self.pipeline.create_project("Void Portal", "roblox", "preview", 4, 24, template="void-rift")
+        self.assertGreater(len([l for l in project["layers"] if l["kind"] == "vfx"]), 0)
+        self.assertGreater(len([l for l in project["layers"] if l["kind"] == "sfx"]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,13 +3,17 @@
 from __future__ import annotations
 import argparse, json, re, sys
 from pathlib import Path
-TEMPLATE_DIR=Path(__file__).resolve().parent/"templates"
+from importlib.resources import files
+
+def _template_root():
+    return files("studios").joinpath("templates")
+
 def template_ids():
-    return sorted(p.stem for p in TEMPLATE_DIR.glob("*.json"))
+    return sorted(p.name[:-5] for p in _template_root().iterdir() if p.name.endswith(".json") and p.is_file())
 def load_template(name:str):
     if not re.fullmatch(r"[a-z0-9-]{2,64}",name):
         raise ValueError("template id must contain lowercase letters, numbers and hyphens")
-    path=TEMPLATE_DIR/f"{name}.json"
+    path=_template_root().joinpath(f"{name}.json")
     if not path.is_file():
         raise ValueError(f"unknown template {name!r}; choose from: {', '.join(template_ids())}")
     data=json.loads(path.read_text(encoding="utf-8"))

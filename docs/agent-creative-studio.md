@@ -1,4 +1,6 @@
-# Sculta Creative Studio: Unified 3D + VFX + SFX Pipeline\n\nRead docs/effects-quality-standard.md and the dedicated VFX/SFX/Review skills before generation or approval.
+# Sculta Creative Studio: Unified 3D + VFX + SFX Pipeline
+
+For human/agent VFX/SFX projects use the shared Effects Pipeline (`docs/effects-pipeline-architecture.md`) as the project and result source of truth; Creative Studio remains the coordinated model+event bundle builder.\n\nRead docs/effects-quality-standard.md and the dedicated VFX/SFX/Review skills before generation or approval.
 
 Use one event brief to coordinate the model, VFX and SFX for a gameplay event. All assets share one event ID and are recorded in event_manifest.json with relative paths, byte counts and SHA-256 hashes.
 

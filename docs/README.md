@@ -39,7 +39,7 @@ flowchart LR
 | If you want to... | Start here |
 | --- | --- |
 | Plan high-poly sculpting, displacement, UVs, PBR baking and game-ready export | [Sculpt & texture agent runbook](agent-sculpt-texture-pipeline.md) and [companion architecture blueprint](../contribute/sculta-sculpt.md) (initial opt-in CPU crate implemented; full baking pipeline remains in progress) |\n| Let a coding agent install and verify Sculta for you | [Agent-driven setup runbook (`docs/agent-setup.md`)](agent-setup.md) |
-| Create coordinated game VFX, SFX and event templates | See agent-vfx-sfx-studios.md, studios/templates/README.md, and the Sculta Effects Director skill |
+| Create, import, edit and deliver VFX + SFX with humans and agents | [Effects Pipeline architecture](effects-pipeline-architecture.md), [human editor skill](../skills/sculta-effects-human-studio/SKILL.md), and [agent skill](../skills/sculta-effects-pipeline/SKILL.md) |
 | Build and verify your first 3D part from scratch | [Tutorial: Build your first watertight part](tutorials/first-part.md) |
 | Connect Claude Code, Cursor, Codex, ChatGPT VM, or a local LLM | [How to connect AI agents (MCP, CLI, GBNF, and Sandboxes)](how-to/connect-ai-agents.md) |
 | Embed `sculta` in Node.js, Cloudflare Workers, Edge, or browsers | [How to embed sculta in JS, Edge, and Browsers](how-to/embed-wasm-js.md) |
@@ -85,6 +85,14 @@ Historical phase reports and verification records remain at their original paths
 - [Phase 2.4: Command Language Ablation](PHASE2_LANGUAGE_ABLATION.md)
 - [Autoresearch Hill-Climb Log](AUTORESEARCH_HILLCLIMB.md)
 - [Interactive HTML Showcase (`docs/showcase.html`)](showcase.html)
+
+## Human + agent Effects Pipeline
+
+- [Effects Pipeline architecture](effects-pipeline-architecture.md): shared projects, API/MCP, browser editor, large-file delivery and Bloxbot integration.
+- [Effects Pipeline skill](../skills/sculta-effects-pipeline/SKILL.md): required agent result handoff for both VFX and SFX.
+- [Human Studio skill](../skills/sculta-effects-human-studio/SKILL.md): artist timeline, import, audition and approval workflow.
+- [Bloxbot Effects skill](../skills/sculta-bloxbot-effects/SKILL.md): Bloxbot-specific shared project/result contract.
+- [Bloxbot adapter](../integrations/bloxbot/README.md): drop-in panel + MCP configuration.
 
 ## Effects Director skill\n\n- [VFX/SFX quality standard](effects-quality-standard.md): art-direction, temporal coherence, sound layering, QA gates and research references.\n- [Effects Template Forge skill](../skills/sculta-effects-template-forge/SKILL.md): create and validate event templates.\n- [VFX/SFX review skill](../skills/sculta-vfx-sfx-review/SKILL.md): inspect PNG atlases, audio telemetry and revisions.
 

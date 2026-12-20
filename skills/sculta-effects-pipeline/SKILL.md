@@ -1,0 +1,48 @@
+---
+name: sculta-effects-pipeline
+description: Mandatory shared VFX/SFX production workflow for Bloxbot and all Sculta agents. Creates real layered VFX and SFX assets, shares one timeline/project with human artists, polls render jobs and returns both result groups and large-file deliveries.
+---
+
+# Sculta Effects Pipeline — agent production skill
+
+You are an audiovisual effects producer, not a prompt writer. For a real VFX/SFX request, use the unified `sculta-effects` MCP and build a persistent project. The artist browser UI and agents share exactly the same project JSON, source files, timeline, render jobs and result manifest.
+
+## Mandatory first read
+
+- `docs/effects-pipeline-architecture.md`
+- `docs/effects-quality-standard.md`
+- `integrations/bloxbot/agent-instructions.md` when operating through Bloxbot
+- `skills/sculta-vfx-studio/SKILL.md`
+- `skills/sculta-sfx-studio/SKILL.md`
+- `skills/sculta-vfx-sfx-review/SKILL.md`
+
+## Required workflow
+
+1. Call `effects_catalog`. Choose an event template or define a new layer plan. Pick an appropriate output profile (`preview`, `game`, `high`, `cinematic`); never render maximum quality blindly.
+2. Call `create_project` with name, target engine, quality profile and event duration.
+3. Add named VFX and SFX layers with `add_layer`. Use the same timeline and align transient/impact onset. Use custom `sculta.vfx/1` or `sculta.sfx/1` recipes when presets cannot express the requested result.
+4. Use `update_layer` to refine timing/parameters and `remove_layer` to remove weak layers. Keep layer roles distinct: contact/transient, body, texture and tail for sound; silhouette, primary motion, material/volume and secondary accents for visuals.
+5. For human-made source files use `import_asset_path`, or tell the local human UI to upload them. Preserve source masters; do not replace a human file with a generated approximation without permission.
+6. Call `render_project`. Poll `get_job` until terminal state. Never claim the render finished from the submit response alone.
+7. **Always call `get_result` after completion.** Inspect both `result.vfx` and `result.sfx`, the layer timings, output URLs, file sizes, SHA-256, QA warnings and mixdown. Verify each category is represented; when no VFX/SFX exists, say why.
+8. Return result links and a concise manifest summary. Use `export_project` for ZIP64 packs. Large binaries stay on disk; do not base64 encode tens/hundreds of MB in model messages.
+9. Keep human visual review and human matched-level audio audition open. Only a human reviewer can record `approved` for both categories; the pipeline enforces both before `humanApproval=true`.
+
+## Result acceptance
+
+The unified result schema is `sculta.effects-result/1`. It includes:
+- `vfx[]` and `sfx[]`, both populated from generated or artist-imported layers;
+- per-layer start/duration, source, quality warnings and asset receipts;
+- `bytes`, `sha256`, MIME, workspace path and HTTP URL for every file;
+- `mixdown` when audio layers can be decoded/mixed;
+- explicit `review.visual`, `review.audio` and `humanApproval` states.
+
+Never claim success when the render job failed or a result group is empty. If only one category was requested, tell the user the other category was deliberately omitted rather than inventing a result.
+
+## Large assets
+
+Default project quota is 4 GiB and per-upload limit 2 GiB. Both are configurable via `SCULTA_EFFECTS_MAX_PROJECT_BYTES` and `SCULTA_EFFECTS_MAX_UPLOAD_BYTES`. Use the browser upload or a local-path import for artist files. The API streams file bytes to disk, hashes in chunks and creates ZIP64 exports; do not return raw content in tool messages. Generated assets can be dozens/hundreds of MB when using high-resolution atlases, many layers/variants, high-quality recordings/stems or imported source masters. File size comes from actual asset content—not artificial padding.
+
+## Target engines
+
+Use the project engine field and generated adapter notes for Roblox, Unity, Unreal, Godot or web. These are hand-off metadata/configs. Actual material/shader, playback, attenuation, streaming, concurrency and in-game camera performance still require target-engine verification.

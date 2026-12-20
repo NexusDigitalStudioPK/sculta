@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sculta-game-studios"
-version = "0.2.0"
-description = "Dependency-free universal VFX and SFX recipe compilers with stdio MCP servers"
+version = "0.3.0"
+description = "Human and agent VFX/SFX production pipeline with persistent projects, browser studio, unified MCP and large-file delivery"
 requires-python = ">=3.10"
 dependencies = []
 license = { text = "MIT" }
@@ -13,6 +13,12 @@ license = { text = "MIT" }
 [project.scripts]
 sculta-vfx-mcp = "studios.vfx.mcp_server:main"
 sculta-sfx-mcp = "studios.sfx.mcp_server:main"
+sculta-effects-mcp = "studios.effects_pipeline.mcp_server:main"
+sculta-effects-studio = "studios.effects_pipeline.server:main"
 
 [tool.setuptools.packages.find]
 include = ["studios*"]
+
+[tool.setuptools.package-data]
+"studios.effects_pipeline" = ["ui/*.html"]
+"studios" = ["templates/*.json"]

@@ -2,6 +2,15 @@
 
 Use these studios when a game needs actual VFX texture/audio files, not just a description. Read docs/effects-quality-standard.md before generating or approving assets. For an event that also needs a model, start with the unified Creative Studio and a curated event template.
 
+## Use the shared production pipeline first
+
+For complete audiovisual work, the shared human/agent Effects Pipeline is now the default surface. It owns persistent projects, a shared VFX/SFX timeline, source-file imports, render jobs, one result contract containing both categories, the event mixdown and ZIP64 delivery. See [Effects Pipeline architecture](effects-pipeline-architecture.md) and [Effects Pipeline skill](../skills/sculta-effects-pipeline/SKILL.md). Use the standalone CLI sections below for lower-level rendering or specialized one-off generation, not as a substitute for project/result handoff.
+
+Human editor: `python -m studios.effects_pipeline.server --host 127.0.0.1 --port 8765`.
+Agent MCP: `python -m studios.effects_pipeline.mcp_server`.
+
+Agents must always call `get_result` after `get_job` completes, and inspect both VFX and SFX result groups. Large binaries are stored on disk and returned as references/ZIP64 exports.
+
 ## 1. Diagnose the existing quality problem
 
 Avoid a generic one-preset-for-everything workflow. A recognisable game event has:

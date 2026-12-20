@@ -1,21 +1,23 @@
-"""Run a Sculta studio MCP server from an installed package or zipapp."""
+"""Dispatch Sculta studio MCPs and the combined human/agent Effects pipeline."""
 from __future__ import annotations
-
 import argparse
 import sys
 
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Sculta portable VFX and SFX MCP servers.")
-    parser.add_argument("studio", choices=("vfx", "sfx"), help="MCP server to run over stdio")
-    args, _ = parser.parse_known_args()
+    parser = argparse.ArgumentParser(description="Sculta portable VFX, SFX and Effects pipeline.")
+    parser.add_argument("studio", choices=("vfx", "sfx", "effects", "studio"),
+                        help="VFX MCP, SFX MCP, combined Effects MCP or human browser studio")
+    args, remaining = parser.parse_known_args()
     if args.studio == "vfx":
         from studios.vfx.mcp_server import main as run
-    else:
+    elif args.studio == "sfx":
         from studios.sfx.mcp_server import main as run
-    sys.argv = [sys.argv[0]]
+    elif args.studio == "effects":
+        from studios.effects_pipeline.mcp_server import main as run
+    else:
+        from studios.effects_pipeline.server import main as run
+    sys.argv = [sys.argv[0], *remaining]
     return run()
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
