@@ -13,8 +13,11 @@
     "sfx-audition",
     "agent-shared-projects",
     "large-asset-ingest",
-    "zip64-delivery"
+    "zip64-delivery",
+    "per-asset-50mb-final-media-gate"
   ],
   "mcpServer": "sculta-effects",
-  "sharedProjectSchema": "sculta.effects-project/1"
+  "sharedProjectSchema": "sculta.effects-project/1",
+  "minimumFinalMediaBytes": 50000000,
+  "mediaPolicyEnv": "SCULTA_EFFECTS_MIN_MEDIA_BYTES"
 }
