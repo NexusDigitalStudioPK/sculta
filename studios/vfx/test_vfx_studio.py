@@ -2,15 +2,21 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch as _patch
-
-_media_policy_test_patch = _patch('studios.media_policy.MIN_FINAL_MEDIA_BYTES', 1)
-_media_policy_test_patch.start()
 
 from studios.vfx.vfx_studio import PRESETS, generate_flipbook
 
 
 class VfxStudioTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._media_policy_test_patch = patch("studios.media_policy.MIN_FINAL_MEDIA_BYTES", 1)
+        cls._media_policy_test_patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._media_policy_test_patch.stop()
+        super().tearDownClass()
     def test_generates_transparent_flipbook_and_manifest(self):
         with tempfile.TemporaryDirectory() as temp:
             result = generate_flipbook("explosion", temp, frames=4, resolution=32, columns=2, seed=9, tint=(255, 160, 80))
