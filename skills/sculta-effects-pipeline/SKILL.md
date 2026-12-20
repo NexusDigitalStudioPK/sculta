@@ -44,7 +44,7 @@ Never claim success when the render job failed or a result group is empty. If on
 
 ## Large assets
 
-Default project quota is 4 GiB and per-upload limit 2 GiB. Both are configurable via `SCULTA_EFFECTS_MAX_PROJECT_BYTES` and `SCULTA_EFFECTS_MAX_UPLOAD_BYTES`. Use the browser upload or a local-path import for artist files. The API streams file bytes to disk, hashes in chunks and creates ZIP64 exports; do not return raw content in tool messages. Generated assets can be dozens/hundreds of MB when using high-resolution atlases, many layers/variants, high-quality recordings/stems or imported source masters. File size comes from actual asset content—not artificial padding.
+Default project quota is 4 GiB and per-upload limit 2 GiB. Both are configurable via `SCULTA_EFFECTS_MAX_PROJECT_BYTES` and `SCULTA_EFFECTS_MAX_UPLOAD_BYTES`. Use the browser upload or a local-path import for artist files. The API streams file bytes to disk, hashes in chunks and creates ZIP64 exports; do not return raw content in tool messages. Every generated final media asset must be at least 50,000,000 bytes (50 MB): each VFX atlas/flipbook, each generated audio master, every generated WAV stem and the event mixdown. Preview-only images/HTML, JSON manifests/reports, scripts and imported human sources are exempt. The render gate rejects undersized generated media and reports the deficit; increase genuine resolution/detail or genuine audio duration/quality. Never pad files, duplicate content or append dummy bytes. The floor is configurable with `SCULTA_EFFECTS_MIN_MEDIA_BYTES` (default `50000000`). A 50 MB floor is a delivery constraint, not a quality guarantee; continue visual/audio inspection and human approval.
 
 ## Target engines
 
