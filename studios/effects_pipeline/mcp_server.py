@@ -10,7 +10,7 @@ from typing import Any
 from studios.effects_pipeline.core import get_pipeline
 from studios.mcp_stdio import run_stdio
 
-INSTRUCTIONS = """Sculta Effects is the shared VFX/SFX production pipeline for human artists, Bloxbot and every connected agent. Create/edit one persistent project, add VFX and SFX layers on the same timeline, render, poll the job, then call get_result to receive both media groups, hashes, byte sizes, quality reports and asset URLs. Large binary files stay in the project workspace; do not embed or repeat them in tool messages. Humans can open the same project in the browser UI via `python -m studios.effects_pipeline.server`. The pipeline supports human source-file imports (PNG/TGA/EXR/MP4/WAV/OGG/FLAC/MP3/BLEND/FBX/GLB/Roblox project files), layered synthesis, source recipes, timeline offsets, a WAV mixdown and ZIP64 project export. `review_required` is intentional until a person has visually inspected VFX and auditioned SFX. Do not report automatic numeric QA as artistic approval."""
+INSTRUCTIONS = """Sculta Effects is the shared VFX/SFX production pipeline for human artists, Bloxbot and every connected agent. Create/edit one persistent project, add VFX and SFX layers on the same timeline, render, poll the job, then call get_result to receive both media groups, hashes, byte sizes, quality reports and asset URLs. Call inspect_result for deterministic PNG/WAV telemetry and a persistent report before human review. Large binary files stay in the project workspace; do not embed or repeat them in tool messages. Humans can open the same project in the browser UI via `python -m studios.effects_pipeline.server`. The pipeline supports human source-file imports (PNG/TGA/EXR/MP4/WAV/OGG/FLAC/MP3/BLEND/FBX/GLB/Roblox project files), layered synthesis, source recipes, timeline offsets, a WAV mixdown and ZIP64 project export. `review_required` is intentional until a person has visually inspected VFX and auditioned SFX. Do not report automatic numeric QA as artistic approval."""
 
 
 def _obj(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
@@ -39,6 +39,8 @@ TOOLS = [
     {"name": "get_job", "description": "Poll a render job and inspect layer-by-layer progress/errors.", "inputSchema": _obj({"job_id": {"type": "string"}}, ["job_id"])},
     {"name": "get_result", "description": "Return the completed result manifest for BOTH VFX and SFX, including preview/download URLs, sizes, SHA-256, timing, quality reports and mixdown. Call after the job completes.",
      "inputSchema": _obj({"project_id": {"type": "string"}}, ["project_id"])},
+    {"name": "inspect_result", "description": "Run deterministic inspection on the latest rendered VFX PNGs and SFX WAVs. Saves a machine-readable report bound to asset SHA-256 receipts. This never grants artistic approval; a human must still inspect visuals and audition audio.",
+     "inputSchema": _obj({"project_id": {"type": "string"}}, ["project_id"])},
     {"name": "record_review", "description": "Record human visual/audio review states. Human approval is only accepted after both VFX and SFX states are approved.",
      "inputSchema": _obj({"project_id": {"type": "string"}, "visual": {"type": "string", "enum": ["not_reviewed", "review_required", "in_review", "approved", "rejected"]},
         "audio": {"type": "string", "enum": ["not_reviewed", "review_required", "in_review", "approved", "rejected"]},
@@ -65,6 +67,7 @@ def handle(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == "render_project": return p.render_project(args["project_id"])
     if name == "get_job": return p.get_job(args["job_id"])
     if name == "get_result": return p.get_result(args["project_id"])
+    if name == "inspect_result": return p.inspect_result(args["project_id"])
     if name == "record_review": return p.record_review(args["project_id"], args.get("visual"), args.get("audio"),
         args.get("approved"), args.get("notes"), args.get("reviewer", "human"))
     if name == "export_project": return p.export_project(args["project_id"])
