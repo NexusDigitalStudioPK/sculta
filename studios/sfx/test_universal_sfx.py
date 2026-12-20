@@ -4,6 +4,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest.mock import patch
 
 from studios.sfx.universal_sfx import DEFAULT_RECIPE, export_recipe, inspect_recipe, inspect_wav, synthesize_recipe, validate_recipe
 
