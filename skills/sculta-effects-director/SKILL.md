@@ -1,6 +1,6 @@
 ---
 name: sculta-effects-director
-description: Direct the artistic design and timing of a synchronized gameplay VFX/SFX event. Use when the user wants an event concept, layer composition, template choice or coordinated iteration; use effects-pipeline for persistent VFX operations and creative-studio when 3D geometry is also required.
+description: Direct the artistic design and timing plan for a gameplay VFX/audio event. Use for event concepts, layer composition and template choice; use the Effects Pipeline for feasible persistent VFX production and Creative Studio for cross-domain planning.
 ---
 
 # Sculta Effects Director
