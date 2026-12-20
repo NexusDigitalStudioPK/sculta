@@ -46,7 +46,9 @@ MAX_LAYERS = int(os.environ.get("SCULTA_EFFECTS_MAX_LAYERS", "128"))
 MAX_PROJECT_BYTES = int(os.environ.get("SCULTA_EFFECTS_MAX_PROJECT_BYTES", str(4 * 1024**3)))
 MAX_UPLOAD_BYTES = int(os.environ.get("SCULTA_EFFECTS_MAX_UPLOAD_BYTES", str(2 * 1024**3)))
 MAX_TIMELINE_SECONDS = int(os.environ.get("SCULTA_EFFECTS_MAX_TIMELINE_SECONDS", "600"))
-MAX_MIX_SECONDS = int(os.environ.get("SCULTA_EFFECTS_MAX_MIX_SECONDS", "300"))
+MAX_MIX_SECONDS = int(os.environ.get("SCULTA_EFFECTS_MAX_MIX_SECONDS", "600"))
+MIN_FINAL_MEDIA_BYTES = int(os.environ.get("SCULTA_EFFECTS_MIN_MEDIA_BYTES", str(50 * 1024 * 1024)))
+FINAL_MEDIA_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".exr", ".wav", ".wave", ".ogg", ".flac", ".mp3", ".aif", ".aiff", ".m4a"}
 CHUNK = 1024 * 1024
 
 ALLOWED_EXTENSIONS = {
