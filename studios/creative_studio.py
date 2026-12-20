@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -48,6 +49,20 @@ def _receipt(path: Path, root: Path) -> dict[str, Any]:
     }
 
 
+def _event_seconds(event: dict[str, Any], key: str) -> float:
+    value = event.get(key, 0.0)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"event.{key} must be a finite non-negative number")
+    number = float(value)
+    if not math.isfinite(number) or number < 0 or number > 86_400:
+        raise ValueError(f"event.{key} must be between 0 and 86400 seconds")
+    return number
+
+
+def _lua_number(value: float) -> str:
+    return format(value, ".9g")
+
+
 def build_project(
     brief: dict[str, Any],
     output_dir: str | Path,
@@ -76,6 +91,8 @@ def build_project(
     event_details = brief.get("event", {})
     if not isinstance(event_details, dict):
         raise ValueError("event must be an object containing trigger/timing metadata")
+    onset_seconds = _event_seconds(event_details, "onsetSeconds")
+    cooldown_seconds = _event_seconds(event_details, "cooldownSeconds")
 
     vfx_layers = brief.get("vfx", [])
     sfx_layers = brief.get("sfx", [])
@@ -190,8 +207,8 @@ def build_project(
             "return {",
             f'    Project = "{project_name}",',
             f'    EventId = "{event_id}",',
-            f'    OnsetSeconds = {event_details.get("onsetSeconds", 0.0)},',
-            f'    CooldownSeconds = {event_details.get("cooldownSeconds", 0.0)},',
+            f'    OnsetSeconds = {_lua_number(onset_seconds)},',
+            f'    CooldownSeconds = {_lua_number(cooldown_seconds)},',
             "    VFX = {",
         ]
         for layer in generated_vfx:
@@ -208,8 +225,8 @@ def build_project(
                 "        {",
                 f'            Name = "{layer["name"]}",',
                 '            SoundId = "rbxassetid://REPLACE_WITH_UPLOADED_AUDIO_ID",',
-                f'            Volume = {layer["volume"]},',
-                f'            DurationSeconds = {layer["audio"]["durationSeconds"]},',
+                f'            Volume = {_lua_number(layer["volume"])},',
+                f'            DurationSeconds = {_lua_number(layer["audio"]["durationSeconds"])},',
                 "        },",
             ])
         lines.extend(["    },", "}", ""])
