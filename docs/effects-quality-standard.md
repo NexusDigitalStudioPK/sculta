@@ -88,12 +88,13 @@ Use this exact sequence:
 1. **Brief:** record event meaning, camera/world scale, style, target engine, timing, performance and mix context.
 2. **Template:** copy the closest of the 34 event recipes. Change the event-specific composition; never blindly reuse every default.
 3. **Generate:** create first pass with deterministic seed. Generate two alternate seeds for hero events.
-4. **Inspect:** view the PNG/preview at native size and thumbnail scale; read every QA warning. Inspect WAV telemetry and audition master/stems.
+4. **Inspect:** call the Effects MCP `inspect_result`; examine its returned native image blocks at native and thumbnail scale. Read every QA warning, inspect WAV telemetry and audition master/stems.
 5. **Critique:** write no more than five concrete issues with evidence: frame/time, screen region, metric, layer or audible problem.
 6. **Patch:** change only parameters tied to a finding. Hold seed and unrelated settings constant for a clean comparison.
-7. **Re-render:** regenerate the changed layer and full composite; compare previous/new preview, temporal QA and matched-level audio.
-8. **Accept or reject:** do not accept a revision if it regresses readability, timing, mix clarity or runtime cost. Keep a rejected version and the reason.
-9. **Integrate:** test at actual camera distance, lighting, frame rate, attenuation, concurrency and gameplay repeat rate.
+7. **Re-render:** regenerate the changed layer and full composite; call `inspect_result` again and `compare_inspections` with both report paths. Inspect the actual side-by-side and amplified pixel-difference images.
+8. **Iterate:** repeat patch → render → inspect → compare. Keep reports and preview snapshots immutable. Stop after five recorded revisions without human direction, or sooner if the quality target passes.
+9. **Accept or reject:** do not accept a revision if it regresses readability, timing, mix clarity or runtime cost. Keep a rejected version and the reason.
+10. **Integrate:** test at actual camera distance, lighting, frame rate, attenuation, concurrency and gameplay repeat rate.
 
 Limit the agent to five recorded revisions per asset without human direction. If no real preview or listening path is available, leave that review gate open.
 
