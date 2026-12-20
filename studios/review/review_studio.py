@@ -223,6 +223,22 @@ def compare_audio(before:str,after:str)->dict[str,Any]:
         "note":"Telemetry comparison is not a substitute for matched-level human audition."}
 
 
+def compare_images(before:str,after:str)->dict[str,Any]:
+    """Create a side-by-side and amplified-difference sheet for two image revisions."""
+    a,b=_path(before),_path(after)
+    target=STATE_DIR/"inspection"/f"image-compare-{a.stem}-{b.stem}.png"
+    target.parent.mkdir(parents=True,exist_ok=True)
+    graph=("[0:v]scale=320:320:force_original_aspect_ratio=decrease,pad=320:320:(ow-iw)/2:(oh-ih)/2[a];"
+           "[1:v]scale=320:320:force_original_aspect_ratio=decrease,pad=320:320:(ow-iw)/2:(oh-ih)/2[b];"
+           "[a][b]blend=all_mode=difference,lutrgb=r='min(val*4,255)':g='min(val*4,255)':b='min(val*4,255)'[d];"
+           "[a][b][d]hstack=inputs=3[out]")
+    _run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(a),"-i",str(b),
+          "-filter_complex",graph,"-map","[out]","-frames:v","1",str(target)])
+    return {"comparison_sheet":_image(target),"path":str(target.relative_to(ROOT)),
+            "before_bytes":a.stat().st_size,"after_bytes":b.stat().st_size,
+            "difference_amplification":4,"note":"Difference view highlights pixel changes; human visual judgement is still required."}
+
+
 def compare_renders(before:str,after:str)->dict[str,Any]:
     a,b=_path(before),_path(after); ai,bi=_probe(a),_probe(b)
     target=STATE_DIR/"inspection"/f"compare-{a.stem}-{b.stem}.png"; target.parent.mkdir(parents=True,exist_ok=True)
