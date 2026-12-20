@@ -312,6 +312,14 @@ class EffectsPipeline:
                     f"{clean_params['sample_rate']} Hz mono 16-bit PCM; it needs at least "
                     f"{minimum_sfx_seconds:.2f} seconds of genuine audio. Do not pad with silence or repeats."
                 )
+            renderer_limit = 20.0 if source["type"] == "preset" else 10.0
+            if MIN_FINAL_MEDIA_BYTES >= 50_000_000 and layer_duration > renderer_limit:
+                raise ValueError(
+                    f"The current {'preset' if source['type'] == 'preset' else 'universal recipe'} SFX renderer "
+                    f"is capped at {renderer_limit:g} seconds, but a 50 MB WAV needs at least "
+                    f"{minimum_sfx_seconds:.2f} seconds at this sample rate. This renderer cannot yet "
+                    "produce a compliant final audio file; use no undersized output and do not pad it."
+                )
         if start + layer_duration > MAX_TIMELINE_SECONDS:
             raise ValueError("layer end exceeds the project timeline safety limit")
         layer = {"id": str(uuid.uuid4()), "kind": kind, "name": layer_name, "enabled": True,
