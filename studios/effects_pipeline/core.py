@@ -841,7 +841,8 @@ class EffectsPipeline:
         result_path = self._project_dir(project_id) / "result.json"
         if result_path.is_file():
             result = json.loads(result_path.read_text(encoding="utf-8"))
-            result["review"] = {"visual": review["visual"], "audio": review["audio"],
+            result["review"] = {**result.get("review", {}),
+                                 "visual": review["visual"], "audio": review["audio"],
                                  "humanApproval": review["humanApproval"],
                                  "automatedQAIsNotArtisticApproval": True,
                                  "reviewedAt": review["reviewedAt"], "notes": review["notes"]}
