@@ -981,6 +981,30 @@ class EffectsPipeline:
         exports.mkdir(exist_ok=True)
         target = exports / f"{_slug(project['name'], 'project name')}-{project_id[:8]}.zip"
         temp = target.with_suffix(".zip.part")
+        result_path = project_dir / "result.json"
+        if result_path.is_file():
+            result = json.loads(result_path.read_text(encoding="utf-8"))
+            for group in ("vfx", "sfx"):
+                for layer in result.get(group, []):
+                    if layer.get("source", {}).get("type") == "imported":
+                        continue
+                    for asset in layer.get("assets", []):
+                        media_path = (project_dir / asset.get("path", "")).resolve()
+                        try:
+                            media_path.relative_to(project_dir.resolve())
+                        except ValueError as exc:
+                            raise ValueError("generated media path escaped its project before export") from exc
+                        if media_path.is_file() and self._is_final_generated_media(media_path):
+                            self._validate_final_media_size(media_path, f"exported {group} asset")
+            mixdown = result.get("mixdown")
+            if mixdown:
+                mix_path = (project_dir / mixdown.get("path", "")).resolve()
+                try:
+                    mix_path.relative_to(project_dir.resolve())
+                except ValueError as exc:
+                    raise ValueError("mixdown path escaped its project before export") from exc
+                if mix_path.is_file():
+                    self._validate_final_media_size(mix_path, "exported event mixdown")
         files = [p for p in project_dir.rglob("*") if p.is_file() and p != target and p != temp and "exports" not in p.relative_to(project_dir).parts]
         with zipfile.ZipFile(temp, "w", allowZip64=True, compression=zipfile.ZIP_STORED) as archive:
             for path in files:
