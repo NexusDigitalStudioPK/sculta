@@ -67,6 +67,14 @@ class GLBInspectorTests(unittest.TestCase):
         self.assertEqual(report["status"], "invalid")
         self.assertTrue(any("divisible by 3" in item for item in report["errors"]))
 
+    def test_malformed_asset_and_accessor_objects_return_validation_errors(self):
+        doc = {"asset": [], "accessors": ["bad"],
+               "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 0}]}]}
+        report = inspect_glb(self.write_asset(make_glb(doc)))
+        self.assertEqual(report["status"], "invalid")
+        self.assertTrue(any("asset object" in item for item in report["errors"]))
+        self.assertTrue(any("accessor is not an object" in item for item in report["errors"]))
+
     def test_warns_when_external_buffer_uri_is_present(self):
         doc = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": 4, "uri": "mesh.bin"}]}
         report = inspect_glb(self.write_asset(make_glb(doc)))
