@@ -76,6 +76,9 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
         errors.append("glTF asset.version must be '2.0'.")
 
     buffers = json_doc.get("buffers", []) if isinstance(json_doc, dict) else []
+    if not isinstance(buffers, list):
+        errors.append("Buffers must be an array.")
+        buffers = []
     if buffers:
         if len(buffers) != 1:
             warnings.append("GLB uses multiple buffer declarations; only structural BIN presence is checked.")
@@ -83,13 +86,14 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
             if not isinstance(buffer, dict):
                 errors.append("A buffer declaration is not an object.")
                 continue
+            required = buffer.get("byteLength")
+            if isinstance(required, bool) or not isinstance(required, int) or required < 0:
+                errors.append("Buffer byteLength must be a non-negative integer.")
+                continue
             if "uri" in buffer:
                 warnings.append("Buffer has an external/data URI; this inspector does not fetch external resources.")
-            required = buffer.get("byteLength")
-            if isinstance(required, int) and required > bin_length:
+            elif required > bin_length:
                 errors.append(f"Buffer byteLength ({required}) exceeds embedded BIN chunk ({bin_length}).")
-            elif not isinstance(required, int) or required < 0:
-                errors.append("Buffer byteLength must be a non-negative integer.")
 
     accessors = json_doc.get("accessors", []) if isinstance(json_doc, dict) else []
     meshes_data = json_doc.get("meshes", []) if isinstance(json_doc, dict) else []
