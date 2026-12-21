@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Sculta 3D Studio: strict geometry generation and verified asset receipts.
-
-Uses the Sculta CLI when installed. If it is unavailable, the source script is
-still saved and the status explicitly reports source_only.
-"""
+"""Sculta 3D Studio: strict geometry generation and verified asset receipts."""
 from __future__ import annotations
 
 import argparse
@@ -14,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+from .glb_inspector import inspect_glb
 
 MAX_SOURCE_CHARS = 1_000_000
 
@@ -76,9 +74,7 @@ def generate_model(
     if binary:
         command = [
             binary, "eval", "--strict", "--critique", "--scene",
-            "--out", "asset.glb",
-            "--render", "preview.png",
-            "--draw", "blueprint.svg",
+            "--out", "asset.glb", "--render", "preview.png", "--draw", "blueprint.svg",
         ]
         try:
             completed = subprocess.run(
@@ -94,9 +90,16 @@ def generate_model(
                     path = root / filename
                     if path.is_file() and path.stat().st_size:
                         result["outputs"].append(_receipt(path, root))
-                if not any(item["path"] == "asset.glb" for item in result["outputs"]):
+                glb_path = root / "asset.glb"
+                if not glb_path.is_file() or not glb_path.stat().st_size:
                     result["status"] = "incomplete"
                     result["warning"] = "Sculta exited successfully but did not write a non-empty asset.glb."
+                else:
+                    validation = inspect_glb(glb_path)
+                    result["glb_validation"] = validation
+                    if validation["status"] != "valid":
+                        result["status"] = "incomplete"
+                        result["warning"] = "GLB structural inspection failed; the artifact was retained for debugging."
             else:
                 result["status"] = "failed"
         except subprocess.TimeoutExpired as error:
