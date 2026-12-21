@@ -40,8 +40,31 @@ Agent requirements:
 4. Verify sample rate/duration/headroom and keep source WAV separate from compressed runtime copies.
 5. Integrate in the target engine and set volume, spatialization/rolloff, cooldown and concurrency in-engine.
 
+### Roblox Audio API export
+
+Roblox recommends its modular audio objects for new dynamic audio workflows rather than the legacy Sound/SoundGroup/SoundEffect approach. After uploading a WAV you have rights to use and obtaining an asset ID, generate a Luau wiring scaffold:
+
+```bash
+# 2D, non-positional audio: AudioPlayer -> Wire -> AudioDeviceOutput
+python3 -m studios.sfx.roblox_audio_export --asset-id 123456 --mode 2d --output output/sfx/RobloxAudio.lua
+
+# 3D positional audio: AudioPlayer -> Wire -> AudioEmitter
+python3 -m studios.sfx.roblox_audio_export --asset-id 123456 --mode 3d --output output/sfx/RobloxSpatialAudio.lua
+```
+
+For 2D audio, pass a suitable container such as SoundService as the factory parent. For 3D audio, pass a BasePart or Attachment; the emitter uses that instance's world position. Configure distance/angle attenuation in Studio. The scaffold does not upload audio, grant permissions, or verify runtime playback. Validate the asset's privacy permissions for the target experience and test in Studio.
+
 ## Combined VFX/SFX event authoring
 
 Author visual and audio cues together but export them separately. Example: a heavy impact may include an impact ring + flash + sparks and a low boom + transient crack. Align event onset, duration and cooldown. Record all files against one shared event ID in the game's own asset manifest.
 
 Keep these studios outside the Rust geometry kernel. VFX generates textures/manifests; it is not a GPU particle simulator. SFX synthesizes procedural short sounds; it is not recorded Foley, voice, or music. Memory, CPU, pixel/sample budgets and game-engine constraints still apply.
+
+## Official Roblox references
+
+- [Audio objects](https://create.roblox.com/docs/audio/objects)
+- [AudioPlayer](https://create.roblox.com/docs/reference/engine/classes/AudioPlayer)
+- [AudioEmitter](https://create.roblox.com/docs/reference/engine/classes/AudioEmitter)
+- [AudioDeviceOutput](https://create.roblox.com/docs/reference/engine/classes/AudioDeviceOutput)
+- [Wire](https://create.roblox.com/docs/reference/engine/classes/Wire)
+- [Audio asset requirements and permissions](https://create.roblox.com/docs/audio/assets)
