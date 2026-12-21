@@ -1,6 +1,6 @@
 ---
 name: sculta-sfx-studio
-description: Create procedural game sound effects as actual WAV assets with Sculta's SFX Studio, including impacts, explosions, lasers, whooshes, magic, powerups, pickups, footsteps and electricity.
+description: Create procedural game sound effects as actual WAV assets with Sculta's SFX Studio, including impacts, explosions, lasers, whooshes, magic, powerups, pickups, footsteps and electricity; export Roblox's modern Audio API wiring.
 ---
 
 # Sculta SFX Studio
@@ -17,6 +17,20 @@ Presets: `laser`, `explosion`, `impact`, `whoosh`, `magic`, `powerup`, `pickup`,
 
 The tool writes a mono 16-bit PCM `.wav` and a JSON metadata sidecar. Set `--duration`, `--volume`, `--sample-rate` and `--seed` to create variations.
 
+## Roblox integration
+
+For Roblox targets, upload the WAV through Studio's Asset Manager or Creator Dashboard after confirming you own or have permission to use it. Use the approved audio asset ID to generate native modular Audio API wiring:
+
+```bash
+# Non-positional UI/music/global feedback (pass SoundService as parent at runtime)
+python3 -m studios.sfx.roblox_audio_export --asset-id 123456 --mode 2d --output output/sfx/RobloxAudio.lua
+
+# Positional audio (pass a BasePart or Attachment as parent at runtime)
+python3 -m studios.sfx.roblox_audio_export --asset-id 123456 --mode 3d --output output/sfx/RobloxSpatialAudio.lua
+```
+
+The exporter creates an `AudioPlayer`, a `Wire`, and either an `AudioDeviceOutput` (2D) or `AudioEmitter` (3D). It does not upload the WAV, grant asset permissions, or validate Studio runtime behavior. Configure spatial attenuation and test playback in Studio. Prefer this modern Audio API over legacy `Sound`/`SoundGroup` patterns.
+
 ## Production rules
 
 - Define event purpose, material/weight, distance, timing, pitch, intensity and loop/one-shot behavior.
@@ -24,3 +38,4 @@ The tool writes a mono 16-bit PCM `.wav` and a JSON metadata sidecar. Set `--dur
 - Generate variations, listen and select the strongest. Verify duration, sample rate and headroom.
 - Integrate volume, spatial falloff and concurrency in the target engine.
 - Do not claim to have listened to a sound if it was only generated.
+- Never claim an audio asset is uploaded or usable in an experience until Roblox permissions and runtime playback are verified.
