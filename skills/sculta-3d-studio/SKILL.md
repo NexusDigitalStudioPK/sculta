@@ -5,7 +5,7 @@ description: Build, refine, inspect, validate and export high-quality 3D geometr
 
 # Sculta 3D Studio
 
-Read `docs/agent-high-poly-assets.md` and `studios/three_d/README.md` before asset production.
+Read `docs/agent-high-poly-assets.md`, `studios/three_d/README.md` and `studios/three_d/GLB_INSPECTION.md` before asset production.
 
 Generate and verify assets using:
 
@@ -21,5 +21,7 @@ Use Sculta-Pipe to produce named solid components, run strict evaluation and cra
 - Build the silhouette first, then add bevels, seams, fasteners and surface detail selectively.
 - Keep multi-part scenes as named objects; do not boolean-merge an entire environment just for export.
 - Current icosphere limit is subdivision level 7 (327,680 triangles). Use specialist sculpting tools for work beyond Sculta's actual kernel capabilities.
-- Only report `generated` when the CLI returns success and a non-empty GLB receipt exists. `source_only` is not a finished model.
-- Preserve the approved high-detail source; create decimated LOD/collision copies separately.
+- Only report `generated` when the CLI returns success, a non-empty GLB receipt exists, and structural GLB inspection passes. `source_only` is not a finished model.
+- Inspect `glb_validation` in the manifest. Resolve structural errors before handoff; treat missing normals/UVs and external resource references as review warnings, not automatic proof of failure.
+- Structural validation is not visual review or Roblox import validation. Import through Roblox Studio, inspect warnings, verify collision fidelity and RenderFidelity, and test on representative target devices.
+- Preserve the approved high-detail source; create decimated LOD/collision copies separately. Do not claim LODs exist unless actual separate meshes are delivered and inspected.
