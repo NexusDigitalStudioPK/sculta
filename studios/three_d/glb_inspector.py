@@ -70,9 +70,11 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
     if json_doc is None:
         errors.append("GLB is missing its required JSON chunk.")
         return {"status": "invalid", "errors": errors, "warnings": warnings, "bytes": len(data)}
-    if not isinstance(json_doc, dict) or not isinstance(json_doc.get("asset"), dict):
+    asset_doc = json_doc.get("asset") if isinstance(json_doc, dict) else None
+    if not isinstance(asset_doc, dict):
         errors.append("glTF JSON is missing the asset object.")
-    elif json_doc["asset"].get("version") != "2.0":
+        asset_doc = {}
+    elif asset_doc.get("version") != "2.0":
         errors.append("glTF asset.version must be '2.0'.")
 
     buffers = json_doc.get("buffers", []) if isinstance(json_doc, dict) else []
@@ -115,13 +117,15 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
                 errors.append(f"Mesh {mesh_index} primitive {primitive_index} has invalid attributes.")
                 continue
             position_index = attrs.get("POSITION")
-            if not isinstance(position_index, int) or position_index < 0 or position_index >= len(accessors):
+            if isinstance(position_index, bool) or not isinstance(position_index, int) or position_index < 0 or position_index >= len(accessors):
                 errors.append(f"Mesh {mesh_index} primitive {primitive_index} has no valid POSITION accessor.")
                 position_count = 0
             else:
                 position = accessors[position_index]
                 position_count = position.get("count", 0) if isinstance(position, dict) else 0
-                if not isinstance(position_count, int) or position_count < 0:
+                if not isinstance(position, dict):
+                    errors.append(f"Mesh {mesh_index} primitive {primitive_index} POSITION accessor is not an object.")
+                if isinstance(position_count, bool) or not isinstance(position_count, int) or position_count < 0:
                     errors.append(f"Mesh {mesh_index} primitive {primitive_index} has invalid POSITION count.")
                     position_count = 0
                 if isinstance(position_count, int):
@@ -133,14 +137,17 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
             mode = primitive.get("mode", 4)
             index_ref = primitive.get("indices")
             if index_ref is not None:
-                if not isinstance(index_ref, int) or index_ref < 0 or index_ref >= len(accessors):
+                if isinstance(index_ref, bool) or not isinstance(index_ref, int) or index_ref < 0 or index_ref >= len(accessors):
                     errors.append(f"Mesh {mesh_index} primitive {primitive_index} has an invalid indices accessor.")
                     index_count = 0
                 else:
-                    index_count = accessors[index_ref].get("count", 0)
+                    index_accessor = accessors[index_ref]
+                    index_count = index_accessor.get("count", 0) if isinstance(index_accessor, dict) else 0
+                    if not isinstance(index_accessor, dict):
+                        errors.append(f"Mesh {mesh_index} primitive {primitive_index} index accessor is not an object.")
             else:
                 index_count = position_count
-            if not isinstance(index_count, int) or index_count < 0:
+            if isinstance(index_count, bool) or not isinstance(index_count, int) or index_count < 0:
                 errors.append(f"Mesh {mesh_index} primitive {primitive_index} has an invalid index count.")
                 index_count = 0
             if mode == 4:
@@ -164,7 +171,7 @@ def inspect_glb(path: str | Path) -> dict[str, Any]:
         "status": "valid" if not errors else "invalid",
         "bytes": len(data),
         "glb_version": version,
-        "gltf_version": json_doc.get("asset", {}).get("version") if isinstance(json_doc, dict) else None,
+        "gltf_version": asset_doc.get("version"),
         "meshes": meshes,
         "primitives": primitives,
         "vertices": vertices,
